@@ -1,0 +1,27 @@
+/* LayoutPane.tsx: view tree, screen snapshot with the picked view outlined, and its attributes. */
+.ui-split { grid-template-columns: minmax(260px, 1fr) minmax(220px, 0.8fr) minmax(280px, 1fr); }
+.ui-split > .pane, .ui-shot { border-right: 1px solid var(--color-rule); }
+.ui-row { gap: var(--space-2xs); padding-right: var(--space-sm); }
+.ui-row.cur, .ui-row[aria-selected="true"] { background: var(--color-accent-soft); }
+.ui-caret { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: none; background: none; color: var(--color-muted); flex-shrink: 0; }
+.ui-caret .ico { width: 14px; height: 14px; }
+.ui-name { color: var(--color-ink); }
+.ui-inline { color: var(--color-muted); }
+.ui-shot { display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: var(--space-md); background: var(--color-paper-3); }
+.ui-frame { position: relative; max-width: 100%; cursor: crosshair; box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow); }
+.ui-frame img { display: block; max-width: 100%; max-height: calc(100vh - 160px); width: auto; user-select: none; -webkit-user-select: none; }
+.ui-box { position: absolute; pointer-events: none; outline: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.ui-box--hover { outline: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+.ui-attrs .detail-body h4 { margin-top: var(--space-md); }
+.ui-attr { display: flex; align-items: baseline; gap: var(--space-sm); min-height: 22px; font: var(--text-code) var(--font-mono); }
+.ui-attr .j-key { flex-shrink: 0; min-width: 120px; }
+.ui-attr-fold { align-items: center; gap: var(--space-2xs); cursor: pointer; }
+.ui-attr-fold .ico { width: 14px; height: 14px; color: var(--color-muted); }
+.ui-val { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-ink); word-break: break-word; user-select: text; -webkit-user-select: text; }
+.ui-val.t-text { color: var(--j-str); }
+.ui-val.t-number { color: var(--j-num); }
+.ui-val.t-boolean { color: var(--j-bool); }
+.ui-swatch { width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px var(--tag-ring); flex-shrink: 0; }
+.ui-qn { font: var(--text-sm) var(--font-mono); color: var(--color-muted); word-break: break-all; }
+.ui-tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-top: var(--space-xs); }
+.ui-err { color: var(--color-error); font: var(--text-sm) var(--font-mono); }

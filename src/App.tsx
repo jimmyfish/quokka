@@ -1,0 +1,214 @@
+import "./App.css";
+import { useEffect, useState } from "react";
+import { autoSelect, useStore } from "./store";
+import { Sidebar } from "./components/Sidebar";
+import { Modals } from "./components/Modals";
+import { LogsPane } from "./components/LogsPane";
+import { CrashesPane } from "./components/CrashesPane";
+import { NetworkPane } from "./components/NetworkPane";
+import { PrefsPane } from "./components/PrefsPane";
+import { DatabasesPane } from "./components/DatabasesPane";
+import { LayoutPane } from "./components/LayoutPane";
+import { PluginConsole } from "./components/PluginConsole";
+import { ConnectionsPane } from "./components/ConnectionsPane";
+import { WorkHead } from "./components/WorkHead";
+import { pluginMeta } from "./lib/plugins";
+import { Cable, ListTree, Settings2, ico, icoLg } from "./components/Icon";
+
+const SIDEBAR_DEFAULT = 280;
+const SIDEBAR_MIN = 220;
+const SIDEBAR_MAX = 520;
+
+/** Auto follows the OS; light and dark are tokens.css under data-theme. */
+function useTheme() {
+  const theme = useStore((s) => s.settings.theme) ?? "auto";
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === "auto") delete root.dataset.theme;
+    else root.dataset.theme = theme;
+  }, [theme]);
+}
+
+/** Title strip: the server's state, beside the native traffic lights. Drag it to move the window. */
+function AppStrip() {
+  const status = useStore((s) => s.status);
+  const clients = useStore((s) => s.clients.length);
+  const settingsOpen = useStore((s) => s.modal?.kind === "settings");
+  const st = useStore.getState();
+  const err = status && (status.errors.length > 0 || !status.listening);
+  return (
+    <div className="app-strip" data-tauri-drag-region>
+      <span className="strip-name" data-tauri-drag-region>
+        quokka
+      </span>
+      <button type="button" className={`srv-pill${err ? " srv-pill--err" : ""}`} onClick={() => st.select({ kind: "connections" })} title="Connections">
+        <span className={`dot ${!status ? "" : err ? "err" : "ok"}`} />
+        {!status
+          ? "Starting"
+          : err
+            ? "Not listening"
+            : `Listening on ${status.insecurePort} · ${status.securePort}${clients ? ` · ${clients} app${clients > 1 ? "s" : ""}` : ""}`}
+      </button>
+      <div className="strip-end">
+        <button type="button" className="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" aria-expanded={settingsOpen} onClick={() => st.openModal({ kind: "settings" })}>
+          <Settings2 {...ico} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Work() {
+  const sel = useStore((s) => s.selection);
+  const client = useStore((s) => (sel?.kind === "client" ? s.clients.find((c) => c.id === sel.client) : undefined));
+  const device = useStore((s) => (sel?.kind === "device" ? s.devices.find((d) => d.serial === sel.serial) : undefined));
+  if (!sel)
+    return (
+      <div className="state">
+        <div className="empty">
+          <img className="empty-mark" src="/app-icon.png" alt="" />
+          <strong>No device or app yet</strong>
+          <p>Start an Android emulator or an iOS simulator, then open a debug build of an app that has the Flipper SDK. It connects by itself.</p>
+          <button type="button" className="link" onClick={() => useStore.getState().select({ kind: "connections" })}>
+            How apps connect
+          </button>
+        </div>
+      </div>
+    );
+  if (sel.kind === "connections") return <ConnectionsPane />;
+  if (sel.kind === "device") {
+    if (!device)
+      return (
+        <div className="state">
+          <div className="empty">
+            <strong>Device disconnected</strong>
+          </div>
+        </div>
+      );
+    return (
+      <>
+        <WorkHead device={device} />
+        {sel.plugin === "logs" ? <LogsPane key={device.serial} serial={device.serial} /> : <CrashesPane key={device.serial} serial={device.serial} />}
+      </>
+    );
+  }
+  if (!client)
+    return (
+      <div className="state">
+        <div className="empty">
+          <strong>App disconnected</strong>
+          <p>It shows up again when the app reconnects.</p>
+        </div>
+      </div>
+    );
+  if (!client.ready)
+    return (
+      <div className="state">
+        <div className="empty">
+          <span className="spinner" />
+          <strong>Asking {client.app} for its plugins</strong>
+        </div>
+      </div>
+    );
+  const meta = pluginMeta(sel.plugin);
+  const k = `${client.id}:${sel.plugin}`;
+  return (
+    <>
+      <WorkHead client={client} plugin={sel.plugin} />
+      {meta.pane === "network" ? (
+        <NetworkPane key={k} client={client} />
+      ) : meta.pane === "prefs" ? (
+        <PrefsPane key={k} client={client} />
+      ) : meta.pane === "databases" ? (
+        <DatabasesPane key={k} client={client} />
+      ) : meta.pane === "layout" ? (
+        <LayoutPane key={k} client={client} />
+      ) : (
+        <PluginConsole key={k} client={client} plugin={sel.plugin} />
+      )}
+    </>
+  );
+}
+
+export default function App() {
+  const loaded = useStore((s) => s.loaded);
+  const toast = useStore((s) => s.toast);
+  const sel = useStore((s) => s.selection);
+  const settings = useStore((s) => s.settings);
+  const [liveWidth, setLiveWidth] = useState<number | null>(null);
+  const width = liveWidth ?? settings.sidebarWidth ?? SIDEBAR_DEFAULT;
+  useTheme();
+
+  useEffect(() => {
+    void useStore.getState().init();
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.compact) root.dataset.density = "compact";
+    else delete root.dataset.density;
+  }, [settings.compact]);
+
+  const startResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const x0 = e.clientX;
+    const w0 = width;
+    let w = w0;
+    document.body.classList.add("col-resizing");
+    const move = (ev: MouseEvent) => {
+      w = Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, w0 + ev.clientX - x0));
+      setLiveWidth(w);
+    };
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      document.body.classList.remove("col-resizing");
+      void useStore.getState().setSettings({ sidebarWidth: w });
+      setLiveWidth(null);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+
+  if (!loaded) return <div className="boot" />;
+  const onConnections = sel?.kind === "connections";
+
+  return (
+    <div className="app">
+      <AppStrip />
+      <nav className="rail" aria-label="Sections">
+        <button
+          type="button"
+          className="rail-item"
+          aria-label="Devices and apps"
+          title="Devices and apps"
+          aria-current={!onConnections ? "page" : undefined}
+          onClick={() => {
+            const s = useStore.getState();
+            if (s.selection?.kind === "connections") {
+              s.select(null);
+              autoSelect();
+            }
+          }}
+        >
+          <ListTree {...icoLg} />
+        </button>
+        <button type="button" className="rail-item" aria-label="Connections" title="Connections" aria-current={onConnections ? "page" : undefined} onClick={() => useStore.getState().select({ kind: "connections" })}>
+          <Cable {...icoLg} />
+        </button>
+      </nav>
+      <div className="panel" style={{ gridTemplateColumns: `${width}px minmax(0, 1fr)` }}>
+        <Sidebar onResizeStart={startResize} />
+        <main className="work">
+          <Work />
+        </main>
+      </div>
+      <Modals />
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

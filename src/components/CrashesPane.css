@@ -1,0 +1,10 @@
+/* CrashesPane.tsx: crashes on the left, the stack trace on the right. */
+.cr-count { margin-left: 0; margin-right: auto; }
+.cr-split { grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); }
+.cr-list { list-style: none; margin: 0; padding: var(--space-xs); overflow: auto; border-right: 1px solid var(--color-rule); }
+.cr-list button { display: grid; gap: 2px; width: 100%; padding: var(--space-xs) var(--space-sm); border: none; border-radius: var(--radius-control); background: none; text-align: left; }
+.cr-list button:hover { background: var(--color-paper-3); }
+.cr-list button[aria-current="true"] { background: var(--color-paper-2); }
+.cr-list strong { color: var(--color-error); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-list .muted { font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-when { color: var(--color-muted); font-size: var(--text-xs); }

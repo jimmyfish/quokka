@@ -1,0 +1,26 @@
+/* DatabasesPane.tsx: databases and tables on the left; data, structure and SQL on the right. */
+.db-split { grid-template-columns: 240px minmax(0, 1fr); }
+.db-nav { overflow: auto; padding: var(--space-xs); border-right: 1px solid var(--color-rule); }
+.db-nav-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 var(--space-2xs) var(--space-xs); font-size: var(--text-sm); }
+.db-item { display: flex; align-items: center; gap: var(--space-xs); width: 100%; height: var(--control); padding: 0 var(--space-xs); border: none; border-radius: var(--radius-control); background: none; color: var(--color-ink); text-align: left; white-space: nowrap; }
+.db-item .name { overflow: hidden; text-overflow: ellipsis; }
+.db-item .ico { color: var(--color-muted); }
+.db-item:hover { background: var(--color-paper-3); }
+.db-db { font-weight: 600; }
+.db-table { padding-left: 30px; font: var(--text-table) var(--font-table); }
+.db-table[aria-current="true"] { background: var(--color-paper-2); font-weight: 600; }
+.db-where { font: var(--text-sm) var(--font-mono); }
+.db-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.db-sortable { cursor: pointer; }
+.db-sortable:hover { color: var(--color-ink); }
+.db-blob { color: var(--color-muted); }
+.db-pager { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); border-top: 1px solid var(--color-rule); }
+.db-pager .muted { margin-right: auto; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.db-structure { flex: 1; overflow: auto; padding: var(--space-sm) var(--space-md); }
+.db-structure h4 { margin: var(--space-sm) 0 var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.db-structure .tbl-wrap { flex: none; overflow: visible; }
+.db-sql { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.db-sql-edit { display: flex; align-items: flex-start; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule); }
+.db-sql-edit textarea { flex: 1; min-height: 96px; }
+.db-err { padding: var(--space-xs) var(--space-md); color: var(--color-error); font: var(--text-sm) var(--font-mono); white-space: pre-wrap; }
+.db-res-meta { padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); }

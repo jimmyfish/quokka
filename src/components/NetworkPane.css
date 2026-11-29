@@ -1,0 +1,17 @@
+/* NetworkPane.tsx: the request table and the request / response detail. */
+.nt-row .nt-time { width: 84px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.nt-row .nt-m { width: 64px; font-weight: 700; }
+.nt-row .nt-st { width: 52px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.nt-row .nt-domain { width: 200px; color: var(--color-ink-2); }
+.nt-row .nt-size { width: 72px; text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.nt-row .nt-dur { width: 72px; text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.vrow.nt-fail { background: color-mix(in srgb, var(--color-error) 5%, transparent); }
+.m-get { color: var(--m-get); } .m-post { color: var(--m-post); } .m-put { color: var(--m-put); } .m-patch { color: var(--m-patch); }
+.m-delete { color: var(--m-delete); } .m-head { color: var(--m-head); } .m-options { color: var(--m-options); }
+.st-2 { color: var(--st-2); } .st-3 { color: var(--st-3); } .st-4 { color: var(--st-4); } .st-5 { color: var(--st-5); } .st-pending { color: var(--color-muted); }
+.nt-method { flex-shrink: 0; }
+.nt-statusline { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs); font-family: var(--font-mono); }
+.nb { display: grid; gap: var(--space-xs); }
+.nb-meta { display: flex; align-items: center; gap: var(--space-xs); }
+.nb-meta .muted { margin-right: auto; font-size: var(--text-sm); }
+.nb-img { max-width: 100%; max-height: 420px; border: 1px solid var(--color-rule); border-radius: var(--radius-control); background: repeating-conic-gradient(var(--color-paper-2) 0% 25%, transparent 0% 50%) 50% / 16px 16px; }

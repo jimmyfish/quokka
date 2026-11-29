@@ -1,0 +1,40 @@
+[package]
+name = "quokka"
+version = "0.1.0"
+description = "quokka — a mobile app debugger that speaks the Flipper protocol"
+edition = "2021"
+
+[lib]
+name = "quokka_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+# Settings > Certificates: "Show in Finder".
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "io-util", "process", "fs"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+# The two app-facing servers (src/server.rs): plain WebSocket for the certificate exchange, WebSocket over
+# mutual TLS for everything after it. Same wire protocol as Flipper's flipper-server, so FlipperKit apps connect as is.
+tokio-tungstenite = { version = "0.28", default-features = false, features = ["handshake"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+# Our own CA, server certificate and the app's client certificate, signed from its CSR (src/certs.rs).
+# No OpenSSL needed, unlike Flipper.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring", "x509-parser"] }
+x509-parser = "0.18"
+base64 = "0.22"
+time = "0.3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

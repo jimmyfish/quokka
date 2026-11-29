@@ -1,0 +1,31 @@
+/* App.tsx: the shell (title strip, rail, panel) as ypacapy's, and the server pill. */
+.app { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr); height: 100%; }
+.panel {
+  display: grid; min-height: 0; min-width: 0;
+  margin: 0 var(--space-xs) var(--space-xs) 0; border-radius: var(--radius-card);
+  background: var(--color-paper); color: var(--color-ink); overflow: hidden;
+}
+.work { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.rail { display: flex; flex-direction: column; align-items: center; gap: var(--space-2xs); padding: 0 0 var(--space-xs); }
+.rail-item {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: none; border-radius: var(--radius-control); background: transparent; color: var(--color-muted);
+}
+.rail-item .ico { width: 20px; height: 20px; }
+.rail-item:hover { color: var(--color-ink); background: var(--color-paper-3); }
+.rail-item[aria-current="page"] { color: var(--color-link); background: var(--color-accent-soft); }
+.rail-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.app-strip { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-sm); min-width: 0; padding-left: 84px; -webkit-user-select: none; user-select: none; }
+.strip-name { font-weight: 600; color: var(--color-ink-2); }
+.strip-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2xs); flex-shrink: 0; }
+.strip-settings { margin-right: var(--space-xs); }
+.strip-settings[aria-expanded="true"] { background: var(--color-paper); color: var(--color-ink); }
+/* the server's state: green while both ports listen, red when one could not open */
+.srv-pill {
+  display: inline-flex; align-items: center; gap: var(--space-xs); height: 26px; padding: 0 var(--space-sm);
+  border: none; border-radius: var(--radius-pill); background: var(--color-paper); color: var(--color-ink-2);
+  font: var(--text-sm) var(--font-ui); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.srv-pill:hover { color: var(--color-ink); }
+.srv-pill--err { color: var(--color-error); }
+.empty-mark { width: 72px; height: 72px; margin-bottom: var(--space-xs); }

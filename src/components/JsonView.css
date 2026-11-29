@@ -1,0 +1,6 @@
+/* JsonView.tsx: a folding JSON tree. */
+.jv { font: var(--text-code)/1.6 var(--font-mono); color: var(--color-ink); }
+.jv-row { display: flex; align-items: center; min-height: 20px; white-space: pre-wrap; word-break: break-word; }
+.jv-fold { cursor: pointer; border-radius: 4px; }
+.jv-fold:hover { background: var(--color-paper-3); }
+.jv-caret { width: 14px; height: 14px; margin-right: 4px; color: var(--color-muted); }

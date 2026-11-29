@@ -1,0 +1,19 @@
+/* Modals.tsx: Settings, About and the screenshot. */
+.st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg); }
+.st-grid h4 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+.st-grid h4:first-child { margin-top: 0; }
+.st-dialog label.check { margin-bottom: var(--space-xs); }
+.st-ports { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+.st-ports label { margin-bottom: var(--space-xs); }
+.st-hint { font-size: var(--text-sm); color: var(--color-muted); margin-bottom: var(--space-xs); }
+.st-warn { color: var(--color-warn); margin-top: var(--space-xs); }
+.st-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.ab-dialog { width: 400px; text-align: center; }
+.ab-dialog p { margin: 0 auto var(--space-xs); }
+.ab-dialog footer { justify-content: center; }
+.ab-icon { width: 88px; height: 88px; margin: 0 auto var(--space-xs); }
+.ab-dialog h3 { margin-bottom: var(--space-2xs); }
+.ab-small { font-size: var(--text-sm); }
+.sh-dialog { width: auto; max-width: min(900px, calc(100vw - 64px)); }
+.sh-img { max-height: calc(100vh - 220px); max-width: 100%; margin: 0 auto; border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--color-rule); }
+@media (max-width: 40rem) { .st-grid { grid-template-columns: 1fr; } }

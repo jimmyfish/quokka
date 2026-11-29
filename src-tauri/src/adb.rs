@@ -1,0 +1,271 @@
+//! adb, as a command line tool (Flipper talks to the adb server through adbkit; the CLI does the same work
+//! and needs no protocol code here). A Finder-launched app has no shell PATH, so adb is looked for in the
+//! usual SDK folders and Homebrew before PATH.
+
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::Duration;
+
+use tokio::process::Command;
+
+use crate::certs;
+
+pub fn find(configured: &str) -> Option<PathBuf> {
+    let mut cands: Vec<PathBuf> = Vec::new();
+    if !configured.trim().is_empty() {
+        cands.push(PathBuf::from(configured.trim()));
+    }
+    for var in ["ANDROID_HOME", "ANDROID_SDK_ROOT"] {
+        if let Some(v) = std::env::var_os(var) {
+            cands.push(PathBuf::from(v).join("platform-tools/adb"));
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        cands.push(PathBuf::from(&home).join("Library/Android/sdk/platform-tools/adb"));
+        cands.push(PathBuf::from(&home).join("Android/Sdk/platform-tools/adb"));
+    }
+    cands.push("/opt/homebrew/bin/adb".into());
+    cands.push("/usr/local/bin/adb".into());
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            cands.push(dir.join("adb"));
+        }
+    }
+    cands.into_iter().find(|p| is_executable(p))
+}
+
+fn is_executable(p: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(p).map(|m| m.is_file() && m.permissions().mode() & 0o111 != 0).unwrap_or(false)
+    }
+    #[cfg(not(unix))]
+    {
+        p.is_file()
+    }
+}
+
+/// Runs adb with a deadline; stdout as bytes, or stderr as the error.
+pub async fn run_raw(adb: &Path, args: &[&str], secs: u64) -> Result<Vec<u8>, String> {
+    let fut = Command::new(adb).args(args).stdin(Stdio::null()).kill_on_drop(true).output();
+    let out = tokio::time::timeout(Duration::from_secs(secs), fut)
+        .await
+        .map_err(|_| format!("adb {} timed out", args.join(" ")))?
+        .map_err(|e| format!("Could not run adb: {e}"))?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+        return Err(if err.is_empty() { format!("adb {} failed", args.join(" ")) } else { err });
+    }
+    Ok(out.stdout)
+}
+
+pub async fn run(adb: &Path, args: &[&str]) -> Result<String, String> {
+    run_raw(adb, args, 20).await.map(|b| String::from_utf8_lossy(&b).into_owned())
+}
+
+#[derive(Clone, Debug)]
+pub struct AdbDevice {
+    pub serial: String,
+    /// "device", "offline", "unauthorized", ...
+    pub state: String,
+    pub model: Option<String>,
+}
+
+/// `adb devices -l`: one line per device, `serial  state  key:value ...`.
+pub async fn devices(adb: &Path) -> Result<Vec<AdbDevice>, String> {
+    let out = run(adb, &["devices", "-l"]).await?;
+    Ok(parse_devices(&out))
+}
+
+fn parse_devices(out: &str) -> Vec<AdbDevice> {
+    out.lines()
+        .filter(|l| !l.starts_with("List of devices") && !l.starts_with('*') && !l.trim().is_empty())
+        .filter_map(|l| {
+            let mut parts = l.split_whitespace();
+            let serial = parts.next()?.to_string();
+            let state = parts.next()?.to_string();
+            let model = parts.find_map(|p| p.strip_prefix("model:")).map(|m| m.replace('_', " "));
+            Some(AdbDevice { serial, state, model })
+        })
+        .collect()
+}
+
+/// Makes the device's localhost:port reach ours, so the app connects as if quokka were on the phone.
+pub async fn reverse(adb: &Path, serial: &str, port: u16) -> Result<(), String> {
+    let spec = format!("tcp:{port}");
+    run(adb, &["-s", serial, "reverse", &spec, &spec]).await.map(|_| ())
+}
+
+pub async fn shell(adb: &Path, serial: &str, cmd: &str) -> Result<String, String> {
+    run(adb, &["-s", serial, "shell", cmd]).await
+}
+
+pub async fn screenshot(adb: &Path, serial: &str) -> Result<Vec<u8>, String> {
+    let png = run_raw(adb, &["-s", serial, "exec-out", "screencap", "-p"], 20).await?;
+    if png.len() < 8 || &png[1..4] != b"PNG" {
+        return Err("The device did not return a PNG screenshot".into());
+    }
+    Ok(png)
+}
+
+#[derive(Debug)]
+pub enum RunAsError {
+    /// run-as refused (not debuggable, not an app, no permission): `su` may still work on a rooted device
+    Refused(String),
+    Other(String),
+}
+
+impl std::fmt::Display for RunAsError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            RunAsError::Refused(m) | RunAsError::Other(m) => f.write_str(m),
+        }
+    }
+}
+
+/// `echo '<command>' | <runner>`, the same shell line Flipper sends (androidContainerUtility.tsx), and the
+/// same reading of run-as's complaints.
+async fn exec_with(adb: &Path, serial: &str, app: &str, command: &str, runner: &str) -> Result<String, RunAsError> {
+    let out = shell(adb, serial, &format!("echo '{command}' | {runner}")).await.map_err(RunAsError::Other)?;
+    let low = out.to_lowercase();
+    if out.contains("not an application") {
+        return Err(RunAsError::Refused(format!(
+            "Android package {app} is not an application. Either run adb as root or add an <application> tag to AndroidManifest.xml"
+        )));
+    }
+    if out.contains("debuggable") {
+        return Err(RunAsError::Refused(format!(
+            "Android app {app} is not debuggable. Add android:debuggable=\"true\" to the application section of AndroidManifest.xml"
+        )));
+    }
+    if low.contains("not permitted") {
+        return Err(RunAsError::Other(format!("This device ({serial}) does not support adb shell run-as")));
+    }
+    if low.contains("permission denied") {
+        return Err(RunAsError::Refused("No permission to run-as the application. Either run adb as root or allow running as app".into()));
+    }
+    Ok(out)
+}
+
+async fn exec_as_app(adb: &Path, serial: &str, app: &str, command: &str) -> Result<String, String> {
+    match exec_with(adb, serial, app, command, &format!("run-as '{app}'")).await {
+        Ok(v) => Ok(v),
+        // rooted device: run the command directly
+        Err(RunAsError::Refused(m)) => exec_with(adb, serial, app, command, "su").await.map_err(|_| m),
+        Err(RunAsError::Other(m)) => Err(m),
+    }
+}
+
+fn check_args(app: &str, path: &str) -> Result<(), String> {
+    if !certs::valid_app_name(app) {
+        return Err(format!("Disallowed run-as user: {app}"));
+    }
+    if path.contains('\'') {
+        return Err(format!("Disallowed escaping file path: {path}"));
+    }
+    Ok(())
+}
+
+/// Reads a file from the app's sandbox.
+pub async fn pull(adb: &Path, serial: &str, app: &str, path: &str) -> Result<String, String> {
+    check_args(app, path)?;
+    exec_as_app(adb, serial, app, &format!("cat '{path}'")).await
+}
+
+/// Writes a text file (a PEM certificate) into the app's sandbox.
+pub async fn push(adb: &Path, serial: &str, app: &str, path: &str, contents: &str) -> Result<(), String> {
+    check_args(app, path)?;
+    if contents.contains('"') || contents.contains('\'') {
+        return Err("Disallowed escaping file content".into());
+    }
+    exec_as_app(adb, serial, app, &format!("echo \"{contents}\" > '{path}' && chmod 644 '{path}'")).await.map(|_| ())
+}
+
+/// Which connected device made this CSR: the one whose `<dir>app.csr` matches it
+/// (AndroidCertificateProvider.getTargetDeviceId).
+pub async fn device_with_csr(adb: &Path, serials: &[String], app: &str, dir: &str, csr: &str) -> Result<String, String> {
+    if serials.is_empty() {
+        return Err("No Android devices found through adb".into());
+    }
+    let want = certs::sanitize(csr);
+    let path = format!("{dir}{}", certs::CSR_FILE);
+    let mut first_err = None;
+    let mut matches = Vec::new();
+    for s in serials {
+        match pull(adb, s, app, &path).await {
+            Ok(found) if certs::sanitize(&found) == want => matches.push(s.clone()),
+            Ok(_) => {}
+            Err(e) => {
+                first_err.get_or_insert(e);
+            }
+        }
+    }
+    match matches.into_iter().next() {
+        Some(s) => Ok(s),
+        None => Err(first_err.unwrap_or_else(|| format!("No matching device found for app: {app}"))),
+    }
+}
+
+/// One `adb logcat -v threadtime` line:
+/// `11-28 21:09:12.345  1234  5678 I SomeTag : message`
+pub struct LogLine {
+    pub date: String,
+    pub pid: i64,
+    pub tid: i64,
+    pub level: &'static str,
+    pub tag: String,
+    pub message: String,
+}
+
+pub fn parse_logcat(line: &str) -> Option<LogLine> {
+    let line = line.trim_end_matches(['\r', '\n']);
+    if line.len() < 20 || line.starts_with("---------") {
+        return None;
+    }
+    let (date, rest) = line.split_at_checked(18)?;
+    let mut it = rest.split_whitespace();
+    let pid = it.next()?.parse().ok()?;
+    let tid = it.next()?.parse().ok()?;
+    let lv = it.next()?;
+    let level = match lv {
+        "V" => "verbose",
+        "D" => "debug",
+        "I" => "info",
+        "W" => "warn",
+        "E" => "error",
+        "F" | "A" => "fatal",
+        _ => return None,
+    };
+    // tag and message: after the level letter, "Tag   : message" (the tag may hold spaces)
+    let after = rest.splitn(2, &format!(" {lv} ")).nth(1)?;
+    let (tag, msg) = after.split_once(": ").unwrap_or((after.trim_end_matches(':'), ""));
+    Some(LogLine { date: date.trim().to_string(), pid, tid, level, tag: tag.trim().to_string(), message: msg.to_string() })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_devices() {
+        let d = parse_devices("List of devices attached\nemulator-5554          device product:sdk_gphone64_arm64 model:sdk_gphone64_arm64 device:emu64a transport_id:1\nR58M  unauthorized usb:1-1 transport_id:2\n\n");
+        assert_eq!(d.len(), 2);
+        assert_eq!(d[0].serial, "emulator-5554");
+        assert_eq!(d[0].model.as_deref(), Some("sdk gphone64 arm64"));
+        assert_eq!(d[1].state, "unauthorized");
+    }
+
+    #[test]
+    fn parses_logcat() {
+        let l = parse_logcat("11-28 21:09:12.345  1234  5678 I ActivityManager: Start proc 42:com.x/u0a1").unwrap();
+        assert_eq!(l.pid, 1234);
+        assert_eq!(l.level, "info");
+        assert_eq!(l.tag, "ActivityManager");
+        assert_eq!(l.message, "Start proc 42:com.x/u0a1");
+        let l = parse_logcat("11-28 21:09:12.345  1234  5678 E AndroidRuntime  : FATAL EXCEPTION: main").unwrap();
+        assert_eq!(l.tag, "AndroidRuntime");
+        assert_eq!(l.message, "FATAL EXCEPTION: main");
+        assert!(parse_logcat("--------- beginning of main").is_none());
+    }
+}
