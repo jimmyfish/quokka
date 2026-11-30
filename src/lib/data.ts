@@ -321,6 +321,13 @@ function onPrefs(client: string, method: string, p: Record<string, unknown>) {
   touch(`prefs:${client}`);
 }
 
+type PluginHandler = (client: string, method: string, p: Record<string, unknown>) => void;
+const pluginHandlers = new Map<string, PluginHandler>();
+/** A plugin kept in its own module (lib/inspector.ts) folds its own events: called for every message of `api`. */
+export function onPluginMessage(api: string, fn: PluginHandler) {
+  pluginHandlers.set(api, fn);
+}
+
 let rawSeq = 0;
 let logSeq = 0;
 function onMessage(m: ClientMessage) {
@@ -339,6 +346,7 @@ function onMessage(m: ClientMessage) {
     const c = p as { name?: string; reason?: string; callstack?: string | string[] };
     clientCrash(m.client, c.name ?? "Crash", c.reason ?? "", Array.isArray(c.callstack) ? c.callstack.join("\n") : c.callstack ?? "");
   }
+  pluginHandlers.get(m.api)?.(m.client, m.method, p);
 }
 
 let resolveClient: (id: string) => { serial: string; app: string } | undefined = () => undefined;

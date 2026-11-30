@@ -1,8 +1,8 @@
 import "./LayoutPane.css";
-import { useEffect, useMemo, useState } from "react";
-import { api, errText } from "../lib/api";
+import { useMemo, useState } from "react";
 import { clientData, useVersion, type UidNode, type UidState } from "../lib/data";
 import type { ClientInfo } from "../types";
+import { OverlayBar } from "./OverlayBar";
 import { VirtualList } from "./VirtualList";
 import { ChevronDown, ChevronRight, Search, SquareMousePointer, ico } from "./Icon";
 
@@ -157,57 +157,6 @@ function Attr({ u, id, v, depth }: { u: UidState; id: string; v: unknown; depth:
 }
 
 /** Android's Developer options overlays, drawn by the device's renderer over every app. */
-const OVERLAYS = [
-  { name: "overdraw", label: "Overdraw", hint: "Debug GPU overdraw: tints each pixel by how many times it was drawn in a frame" },
-  { name: "gpuBars", label: "GPU bars", hint: "Profile GPU rendering: a bar per frame, against the 16 ms line" },
-  { name: "layoutBounds", label: "Bounds", hint: "Show layout bounds: clip bounds and margins of every view" },
-];
-
-/** Toggles for the device-wide overlays. They stay on after quokka closes, as Developer options do. */
-function OverlayBar({ serial }: { serial: string }) {
-  const [on, setOn] = useState<Record<string, boolean>>({});
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
-    api.debugOverlays(serial).then(
-      (o) => live && (setOn(o), setErr(null)),
-      (e) => live && setErr(errText(e)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [serial]);
-  const toggle = async (name: string) => {
-    setBusy(true);
-    try {
-      setOn(await api.setDebugOverlay(serial, name, !on[name]));
-      setErr(null);
-    } catch (e) {
-      setErr(errText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="pane-bar ui-ovl">
-      <span className="ui-ovl-label">Device overlays</span>
-      <div className="seg" role="group" aria-label="Device overlays">
-        {OVERLAYS.map((o) => (
-          <button key={o.name} type="button" aria-pressed={!!on[o.name]} disabled={busy} title={o.hint} onClick={() => toggle(o.name)}>
-            {o.label}
-          </button>
-        ))}
-      </div>
-      {err && (
-        <span className="ui-err ui-ovl-err" title={err}>
-          {err}
-        </span>
-      )}
-    </div>
-  );
-}
-
 /** The UI Debugger plugin (ui-debugger): the view tree, a snapshot of the screen, and the picked view's attributes. */
 export function LayoutPane({ client }: { client: ClientInfo }) {
   useVersion(`uid:${client.id}`);

@@ -1,0 +1,48 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's work head and pane bar, kept · signature: the view tree fetched on demand, a property edited in place and sent to the app · states: loading, error, empty, nothing picked, picked, expanding, editing, edit rejected, pick on device, refreshing, no search match; device overlays (Android only): off, one on, switching, adb failed
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V4 · weakest: S, the old Inspector sends no screen image, so two columns, not the UI Debugger's three; the device draws the highlight itself */
+/* Hallmark · dismissed F21 · h4 under the work-head h1 is the existing detail-body recipe in src/styles.css, kept for fidelity */
+/* Port on approval: the .ins- rules into src/components/InspectorPane.css (a new pane for the legacy "Inspector" plugin, pane "inspector"
+ * in src/lib/plugins.ts). Ported 2026-11-30. The tree row and attribute rules it shares with LayoutPane (.ui-row, .ui-caret, .ui-name, .ui-inline,
+ * .ui-attr, .ui-val, .ui-swatch, .ui-err) move from LayoutPane.css into src/styles.css, as two components now use them.
+ * Device overlays (2026-12-01): LayoutPane's OverlayBar moves to src/components/OverlayBar.tsx (its .ui-ovl rules to OverlayBar.css)
+ * and sits under the pane bar here, for Android apps, in every state: it works through adb, not the plugin. */
+
+/* sample data only: the colours the app reports for the picked button, drawn as swatches */
+:root { --pv-swatch-accent: #2e67e5; --pv-swatch-white: #ffffff; }
+
+/* tree and properties, side by side: 64 / 36 at first; the handle drags (useSplit "insp" in the app) */
+.ins-split { grid-template-columns: minmax(0, 0.64fr) 1px minmax(0, 0.36fr); }
+.ins-tree { display: flex; flex-direction: column; }
+
+/* a child list on its way from the app */
+.ins-row-wait { color: var(--color-muted); }
+.ins-row-wait .spinner, .ins-busy .spinner { width: 12px; height: 12px; border-width: 1.5px; }
+.ins-busy { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+
+/* pick on device: one line under the bar while the app waits for a tap */
+.ins-pick { display: flex; align-items: center; gap: var(--space-sm); min-height: 36px; padding: var(--space-2xs) var(--space-xs) var(--space-2xs) var(--space-md); border-bottom: 1px solid var(--color-rule); background: var(--color-accent-soft); color: var(--color-ink); font-size: var(--text-sm); }
+.ins-pick .ico { color: var(--color-link); }
+.ins-pick p { flex: 1; min-width: 0; margin: 0; }
+
+/* the picked view: its id beside the name */
+.ins-head-id { flex-shrink: 0; }
+
+/* a value the app lets you change: looks like text until hovered or focused */
+.ins-val-btn { padding: 0 var(--space-3xs); margin: 0 calc(var(--space-3xs) * -1); border: none; border-radius: 3px; background: none; font: inherit; color: inherit; text-align: left; cursor: text; text-decoration: underline dotted var(--color-rule); text-underline-offset: 3px; }
+.ins-val-btn:hover { background: var(--color-paper-2); text-decoration-color: var(--color-muted); }
+.ins-val-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+/* one row height for every value, plain or editable, so the column keeps one rhythm */
+.ui-attrs .ins-attr { min-height: 24px; align-items: center; }
+/* a fixed set of values: the value as text with a small caret, the native list on click */
+.ins-enum { position: relative; display: inline-flex; align-items: center; gap: var(--space-3xs); border-radius: 3px; color: var(--j-str); }
+.ins-enum select { appearance: none; -webkit-appearance: none; margin: 0; padding: 0 var(--space-md) 0 var(--space-3xs); margin-left: calc(var(--space-3xs) * -1); border: none; border-radius: 3px; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted var(--color-rule); text-underline-offset: 3px; }
+.ins-enum select:hover { background: var(--color-paper-2); }
+.ins-enum select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ins-enum .ico { position: absolute; right: 2px; width: 12px; height: 12px; color: var(--color-muted); pointer-events: none; }
+.ins-attr-edit { flex-wrap: wrap; row-gap: var(--space-3xs); }
+.ins-attr-edit .field { flex: 1; min-width: 0; height: 24px; min-height: 24px; padding: 0 var(--space-xs); font: var(--text-code) var(--font-mono); }
+.ins-attr-edit .field[aria-invalid="true"] { outline: 2px solid var(--color-error); outline-offset: -2px; }
+.ins-hint { flex-basis: 100%; padding-left: calc(120px + var(--space-sm)); color: var(--color-muted); font: var(--text-xs) var(--font-ui); }
+.ins-hint.ui-err { font: var(--text-xs) var(--font-mono); color: var(--color-error); }

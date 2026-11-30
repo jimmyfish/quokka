@@ -1,0 +1,35 @@
+/* InspectorPane.tsx: the legacy Layout Inspector. The tree rows and attribute lines (.ui-row, .ui-attr, .ui-val ...)
+ * are shared with LayoutPane and live in styles.css. Approved preview: .hallmark/preview/inspector.html */
+.ins-tree { display: flex; flex-direction: column; }
+
+/* a child list on its way from the app */
+.ins-row-wait { color: var(--color-muted); }
+.ins-row-wait .spinner, .ins-busy .spinner { width: 12px; height: 12px; border-width: 1.5px; }
+.ins-busy { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+
+/* pick on device: one line under the bar while the app waits for a tap */
+.ins-pick { display: flex; align-items: center; gap: var(--space-sm); min-height: 36px; padding: var(--space-2xs) var(--space-xs) var(--space-2xs) var(--space-md); border-bottom: 1px solid var(--color-rule); background: var(--color-accent-soft); color: var(--color-ink); font-size: var(--text-sm); }
+.ins-pick .ico { color: var(--color-link); }
+.ins-pick p { flex: 1; min-width: 0; margin: 0; }
+
+/* the picked view: its id beside the name */
+.ins-head-id { flex-shrink: 0; }
+
+/* a value the app lets you change: looks like text until hovered or focused */
+.ins-val-btn { padding: 0 var(--space-3xs); margin: 0 calc(var(--space-3xs) * -1); border: none; border-radius: 3px; background: none; font: inherit; color: inherit; text-align: left; cursor: text; text-decoration: underline dotted var(--color-rule); text-underline-offset: 3px; }
+.ins-val-btn:hover { background: var(--color-paper-2); text-decoration-color: var(--color-muted); }
+.ins-val-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ins-val-btn:disabled { cursor: progress; }
+/* one row height for every value, plain or editable, so the column keeps one rhythm */
+.ui-attrs .ins-attr { min-height: 24px; align-items: center; }
+/* a fixed set of values: the value as text with a small caret, the native list on click */
+.ins-enum { position: relative; display: inline-flex; align-items: center; gap: var(--space-3xs); border-radius: 3px; color: var(--j-str); }
+.ins-enum select { appearance: none; -webkit-appearance: none; margin: 0; padding: 0 var(--space-md) 0 var(--space-3xs); margin-left: calc(var(--space-3xs) * -1); border: none; border-radius: 3px; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted var(--color-rule); text-underline-offset: 3px; }
+.ins-enum select:hover { background: var(--color-paper-2); }
+.ins-enum select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.ins-enum .ico { position: absolute; right: 2px; width: 12px; height: 12px; color: var(--color-muted); pointer-events: none; }
+.ins-attr-edit { flex-wrap: wrap; row-gap: var(--space-3xs); }
+.ins-attr-edit .field { flex: 1; min-width: 0; height: 24px; min-height: 24px; padding: 0 var(--space-xs); font: var(--text-code) var(--font-mono); }
+.ins-attr-edit .field[aria-invalid="true"] { outline: 2px solid var(--color-error); outline-offset: -2px; }
+.ins-hint { flex-basis: 100%; padding-left: calc(120px + var(--space-sm)); color: var(--color-muted); font: var(--text-xs) var(--font-ui); }
+.ins-hint.ui-err { font: var(--text-xs) var(--font-mono); color: var(--color-error); }

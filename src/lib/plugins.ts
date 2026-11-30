@@ -4,7 +4,7 @@
 export interface PluginMeta {
   title: string;
   /** a pane of its own; otherwise the plugin console */
-  pane?: "network" | "prefs" | "databases" | "layout" | "profiler";
+  pane?: "network" | "prefs" | "databases" | "layout" | "inspector" | "profiler";
   /** started only while it is open (streams frames or images), as Flipper does for non-background plugins */
   heavy?: boolean;
 }
@@ -18,7 +18,7 @@ const KNOWN: Record<string, PluginMeta> = {
   Preferences: { title: "Preferences", pane: "prefs" },
   Databases: { title: "Databases", pane: "databases" },
   "ui-debugger": { title: "UI Debugger", pane: "layout", heavy: true },
-  Inspector: { title: "Layout Inspector", heavy: true },
+  Inspector: { title: "Layout Inspector", pane: "inspector", heavy: true },
   Fresco: { title: "Images", heavy: true },
   React: { title: "React DevTools", heavy: true },
   Hermesdebuggerrn: { title: "Hermes Debugger", heavy: true },

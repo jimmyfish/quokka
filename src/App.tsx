@@ -9,6 +9,7 @@ import { CrashesPane } from "./components/CrashesPane";
 import { NetworkPane } from "./components/NetworkPane";
 import { PrefsPane } from "./components/PrefsPane";
 import { DatabasesPane } from "./components/DatabasesPane";
+import { InspectorPane } from "./components/InspectorPane";
 import { LayoutPane } from "./components/LayoutPane";
 import { ProfilerPane } from "./components/ProfilerPane";
 import { PluginConsole } from "./components/PluginConsole";
@@ -172,6 +173,8 @@ function Work() {
         <DatabasesPane key={k} client={client} />
       ) : meta.pane === "layout" ? (
         <LayoutPane key={k} client={client} />
+      ) : meta.pane === "inspector" ? (
+        <InspectorPane key={k} client={client} />
       ) : meta.pane === "profiler" ? (
         <ProfilerPane key={k} client={client} />
       ) : (

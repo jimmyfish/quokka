@@ -47,6 +47,7 @@ export {
   RefreshCw,
   RotateCcw,
   Save,
+  ScanSquare,
   ScrollText,
   Search,
   Send,

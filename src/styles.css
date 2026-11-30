@@ -241,3 +241,23 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 }
 .upd-link .ico { width: 12px; height: 12px; }
 .upd-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+
+/* View tree rows and attribute lines, shared by LayoutPane (UI Debugger) and InspectorPane (Layout Inspector).
+ * After the .vrow rules on purpose: .ui-row overrides their gap, padding and selected background at equal specificity. */
+.ui-row { gap: var(--space-2xs); padding-right: var(--space-sm); }
+.ui-row.cur, .ui-row[aria-selected="true"] { background: var(--color-accent-soft); }
+.ui-caret { display: grid; place-items: center; width: 18px; height: 18px; padding: 0; border: none; background: none; color: var(--color-muted); flex-shrink: 0; }
+.ui-caret .ico { width: 14px; height: 14px; }
+.ui-name { color: var(--color-ink); }
+.ui-inline { color: var(--color-muted); }
+.ui-attrs .detail-body h4 { margin-top: var(--space-md); }
+.ui-attr { display: flex; align-items: baseline; gap: var(--space-sm); min-height: 22px; font: var(--text-code) var(--font-mono); }
+.ui-attr .j-key { flex-shrink: 0; min-width: 120px; }
+.ui-attr-fold { align-items: center; gap: var(--space-2xs); cursor: pointer; }
+.ui-attr-fold .ico { width: 14px; height: 14px; color: var(--color-muted); }
+.ui-val { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-ink); word-break: break-word; user-select: text; -webkit-user-select: text; }
+.ui-val.t-text { color: var(--j-str); }
+.ui-val.t-number { color: var(--j-num); }
+.ui-val.t-boolean { color: var(--j-bool); }
+.ui-swatch { width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px var(--tag-ring); flex-shrink: 0; }
+.ui-err { color: var(--color-error); font: var(--text-sm) var(--font-mono); }

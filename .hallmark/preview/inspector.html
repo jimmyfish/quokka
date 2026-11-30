@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of quokka's pane for Flipper's legacy Inspector plugin: the view tree fetched on demand, the picked view's properties, edits sent to the app, and picking or highlighting on the device.">
+<title>quokka · inspector preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="../../src/components/LayoutPane.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="inspector.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="8" height="8" x="8" y="8" rx="1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="loading">Loading the tree</option>
+      <option value="error">Could not get the tree</option>
+      <option value="empty">App sent no views</option>
+      <option value="none">Tree, nothing picked</option>
+      <option value="picked" selected>Tree, a view picked</option>
+      <option value="expanding">Expanding a view</option>
+      <option value="editing">Editing a property</option>
+      <option value="rejected">Edit rejected</option>
+      <option value="pick">Pick on device</option>
+      <option value="refresh">App changed, refreshing</option>
+      <option value="nomatch">Search, no match</option>
+    </select>
+    <div class="seg" role="group" aria-label="Device" id="pv-os">
+      <button type="button" aria-pressed="true" data-os="android">Android</button>
+      <button type="button" aria-pressed="false" data-os="ios">iOS</button>
+    </div>
+    <label for="pv-ovl">Overlays</label>
+    <select class="field" id="pv-ovl">
+      <option value="off">All off</option>
+      <option value="bounds">Bounds on</option>
+      <option value="busy">Switching</option>
+      <option value="error">adb failed</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage">
+    <main class="work" style="height: 100%">
+      <header class="work-head">
+        <h1>Layout Inspector</h1>
+        <span class="wh-where"><strong>Sample</strong><span class="muted"> com.example.sample</span><span class="muted"> on Pixel 8 API 35</span></span>
+        <div class="wh-tools">
+          <button type="button" class="icon-btn" title="Screenshot" aria-label="Screenshot"><svg aria-hidden="true" class="ico"><use href="#i-camera"/></svg></button>
+        </div>
+      </header>
+      <div class="pane" id="pane">
+        <noscript><div class="state"><div class="empty"><p>The preview draws the pane with a script. Turn scripting on to see it.</p></div></div></noscript>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+
+  // A legacy Inspector tree: nodes come one level at a time (getRoot, then getNodes), so a closed branch may not be fetched yet.
+  const T = [
+    [0, "com.example.sample", null, true],
+    [1, "MainActivity", null, true],
+    [2, "DecorView", null, true],
+    [3, "LinearLayout", null, true],
+    [4, "FrameLayout", "content", true],
+    [5, "ConstraintLayout", "root", true],
+    [6, "MaterialToolbar", "toolbar", false],
+    [6, "TextInputLayout", "amount_input", false],
+    [6, "RecyclerView", "recent", true],
+    [7, "MaterialCardView", "recent_item", false],
+    [7, "MaterialCardView", "recent_item", false],
+    [7, "MaterialCardView", "recent_item", false],
+    [6, "MaterialButton", "send", null, true],
+    [6, "FloatingActionButton", "scan", null],
+    [3, "View", "navigationBarBackground", null],
+    [3, "View", "statusBarBackground", null],
+  ];
+  // [depth, name, id, open: true | false (closed) | null (no children), picked]
+
+  const row = (r, i, opts) => {
+    const [depth, name, id, open, isPicked] = r;
+    const cur = opts.picked && isPicked;
+    const caret = open === null ? `<button type="button" class="ui-caret" aria-hidden="true" tabindex="-1" style="visibility:hidden">${icon("down")}</button>`
+      : `<button type="button" class="ui-caret" aria-label="${open ? "Collapse" : "Expand"}">${icon(open ? "down" : "right")}</button>`;
+    return `<div class="vrow ui-row${cur ? " cur" : ""}" style="height:26px;padding-left:${8 + depth * 14}px" aria-selected="${cur}">
+      ${caret}<span class="grow"><span class="ui-name">${name}</span>${id ? `<span class="ui-inline"> id=<span class="j-str">${id}</span></span>` : ""}</span></div>`;
+  };
+
+  const tree = (opts) => {
+    let rows = T;
+    if (opts.expanding) {
+      // the second card was just opened: its children are on their way
+      rows = T.map((r, i) => (i === 10 ? [r[0], r[1], r[2], true, r[4]] : r));
+      const at = rows.findIndex((r, i) => i === 10);
+      rows = [...rows.slice(0, at + 1), "wait", ...rows.slice(at + 1)];
+    }
+    return rows.map((r, i) => r === "wait"
+      ? `<div class="vrow ui-row ins-row-wait" style="height:26px;padding-left:${8 + 8 * 14}px"><span class="spinner" aria-hidden="true"></span><span>Getting its children</span></div>`
+      : row(r, i, opts)).join("");
+  };
+
+  const bar = (opts) => `<div class="pane-bar">
+      <label class="search">${icon("search")}<input class="field" placeholder="Find a view by name or id" spellcheck="false" value="${opts.q ?? ""}"></label>
+      <button type="button" class="icon-btn" aria-pressed="${!!opts.pick}" title="Pick on device: tap a view on the device to select it here" aria-label="Pick on device">${icon("pick")}</button>
+      <button type="button" class="icon-btn" aria-pressed="true" title="Highlight on device: the app outlines the picked view on its screen" aria-label="Highlight on device">${icon("scan")}</button>
+      <button type="button" class="icon-btn" title="Reload the tree" aria-label="Reload the tree"${opts.disabled ? " disabled" : ""}>${icon("refresh")}</button>
+      <span class="count">${opts.count}</span>
+    </div>` + ovl();
+
+  // Device overlays: the same bar as the UI Debugger's, switched through adb, so Android only and in every state
+  const OVL = [
+    ["Overdraw", "Debug GPU overdraw: tints each pixel by how many times it was drawn in a frame"],
+    ["GPU bars", "Profile GPU rendering: a bar per frame, against the 16 ms line"],
+    ["Bounds", "Show layout bounds: clip bounds and margins of every view"],
+  ];
+  const ovl = () => {
+    if ($("pv-os").querySelector('[aria-pressed="true"]').dataset.os !== "android") return "";
+    const m = $("pv-ovl").value;
+    const busy = m === "busy";
+    return `<div class="pane-bar ui-ovl"><span class="ui-ovl-label">Device overlays</span>
+      <div class="seg" role="group" aria-label="Device overlays">${OVL.map(([l, h], i) => `<button type="button" aria-pressed="${(m === "bounds" || busy) && i === 2}" title="${h}"${busy ? " disabled" : ""}>${l}</button>`).join("")}</div>
+      ${m === "error" ? `<span class="ui-err ui-ovl-err" title="adb: device 'emulator-5554' not found">adb: device 'emulator-5554' not found</span>` : ""}</div>`;
+  };
+
+  const val = (v, t) => `<span class="ui-val t-${t}">${esc(v)}</span>`;
+  const edit = (v, t, label) => `<button type="button" class="ins-val-btn" aria-label="Edit ${label}">${val(v, t)}</button>`;
+  const attr = (k, v) => `<div class="ui-attr ins-attr"><span class="j-key">${k}</span>${v}</div>`;
+
+  const props = (opts) => {
+    const text = opts.editing || opts.rejected
+      ? `<div class="ui-attr ins-attr ins-attr-edit"><span class="j-key"><label for="ins-edit">text</label></span>
+          <input id="ins-edit" class="field" value="${opts.rejected ? "Send now" : "Send mon"}" spellcheck="false"${opts.rejected ? ' aria-invalid="true" aria-describedby="ins-edit-err"' : ""}>
+          ${opts.rejected
+            ? `<span class="ins-hint ui-err" id="ins-edit-err">The app did not apply it: setData timed out after 5 s</span>`
+            : `<span class="ins-hint">Enter sends it to the app, Esc puts it back</span>`}</div>`
+      : attr("text", edit('"Send money"', "text", "text"));
+    return `<div class="detail-head"><span class="title">MaterialButton</span><span class="pill ins-head-id">id/send</span></div>
+      <div class="detail-body">
+        <h4>View</h4>
+        ${attr("x", val("24", "number"))}
+        ${attr("y", val("612", "number"))}
+        ${attr("width", val("312", "number"))}
+        ${attr("height", val("48", "number"))}
+        ${attr("alpha", edit("1.0", "number", "alpha"))}
+        ${attr("visibility", `<span class="ins-enum"><select aria-label="Edit visibility"><option>VISIBLE</option><option>INVISIBLE</option><option>GONE</option></select>${icon("down")}</span>`)}
+        ${attr("enabled", `<button type="button" class="ins-val-btn" role="switch" aria-checked="true" aria-label="enabled" title="Click to switch">${val("true", "boolean")}</button>`)}
+        ${attr("background", `<span class="ui-val"><span class="ui-swatch" style="background:var(--pv-swatch-accent)"></span>${edit("#FF2E67E5", "text", "background")}</span>`)}
+        ${attr("padding", val("16, 12, 16, 12", "text"))}
+        <h4>TextView</h4>
+        ${text}
+        ${attr("textSize", edit("16.0", "number", "textSize"))}
+        ${attr("textColor", `<span class="ui-val"><span class="ui-swatch" style="background:var(--pv-swatch-white)"></span>${edit("#FFFFFFFF", "text", "textColor")}</span>`)}
+        <h4>Layout params</h4>
+        ${attr("width", val("MATCH_PARENT", "text"))}
+        ${attr("height", val("WRAP_CONTENT", "text"))}
+        ${attr("margin", val("24, 0, 24, 24", "text"))}
+        <h4>Accessibility</h4>
+        ${attr("contentDescription", val("null", "boolean"))}
+        ${attr("focusable", val("true", "boolean"))}
+      </div>`;
+  };
+
+  const nothing = `<div class="empty"><p>Pick a view in the tree, or tap one on the device.</p></div>`;
+  const stateBox = (inner) => `<div class="state"><div class="empty">${inner}</div></div>`;
+
+  const S = {
+    loading: { hint: "Opening the pane calls getRoot. Nothing to click until the app answers.",
+      html: () => bar({ count: "", disabled: true }) + stateBox(`<span class="spinner"></span><strong>Asking the app for its views</strong><p>The old Inspector plugin sends the tree on request, one level at a time.</p>`) },
+    error: { hint: "getRoot failed or timed out. Retry calls it again.",
+      html: () => bar({ count: "" }) + stateBox(`<strong>Could not get the view tree</strong><p class="ui-err">getRoot timed out after 5 s</p><p>Bring the app to the foreground, then try again.</p><button type="button" class="btn">Try again</button>`) },
+    empty: { hint: "getRoot answered, but the root has no children: no activity on screen.",
+      html: () => bar({ count: "0 views" }) + stateBox(`<strong>The app sent no views</strong><p>No screen is showing. Open the app on the device, then reload.</p><button type="button" class="btn">Reload</button>`) },
+    none: { hint: "The tree opens to the first screen's content. Nothing picked yet.",
+      html: () => split({ count: "16 views loaded" }, nothing) },
+    picked: { hint: "A view picked: its sections from the app, the ones it lets you change underlined. The device outlines it.",
+      html: () => split({ count: "16 views loaded", picked: true }, props({})) },
+    expanding: { hint: "A closed view opened: getNodes fetches its children, shown in place.",
+      html: () => split({ count: "16 views loaded", picked: true, expanding: true }, props({})) },
+    editing: { hint: "Click a changeable value to edit it. Enter sends setData; the row shows the app's answer.",
+      html: () => split({ count: "16 views loaded", picked: true }, props({ editing: true })) },
+    rejected: { hint: "setData failed: the field keeps what you typed and says why.",
+      html: () => split({ count: "16 views loaded", picked: true }, props({ rejected: true })) },
+    pick: { hint: "Pick on device on: the app waits for a tap, then sends select. Esc or Stop turns it off.",
+      html: () => split({ count: "16 views loaded", pick: true }, nothing) },
+    refresh: { hint: "The app sent invalidate for three views: they are fetched again, the tree keeps its place.",
+      html: () => split({ count: `<span class="ins-busy"><span class="spinner" aria-hidden="true"></span>Refreshing 3 views</span>`, picked: true }, props({})) },
+    nomatch: { hint: "Search runs on the device (getSearchResults), so it finds views not fetched yet.",
+      html: () => bar({ count: "16 views loaded", q: "PaymentSheet" }) + `<div class="split ins-split"><div class="ins-tree">${stateBox(`<p>No view on the device matches “PaymentSheet”.</p>`)}</div><div class="split-handle" role="separator" aria-orientation="vertical"></div><section class="detail ui-attrs" aria-label="Properties">${nothing}</section></div>` },
+  };
+
+  function split(opts, side) {
+    const pick = opts.pick ? `<div class="ins-pick" role="status">${icon("pick")}<p>Tap a view on the device to pick it.</p><button type="button" class="btn btn--quiet">Stop</button></div>` : "";
+    return bar(opts) + pick + `<div class="split ins-split">
+      <div class="ins-tree"><div class="vlist" role="tree" aria-label="Views">${tree(opts)}</div></div>
+      <div class="split-handle" role="separator" aria-orientation="vertical"></div>
+      <section class="detail ui-attrs" aria-label="Properties">${side}</section></div>`;
+  }
+
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    const s = S[$("pv-state").value];
+    $("pane").innerHTML = s.html();
+    $("pv-hint").textContent = s.hint;
+    location.hash = `${$("pv-state").value}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-ovl").addEventListener("change", draw);
+  $("pv-os").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    press($("pv-os"), b);
+    $("pv-ovl").disabled = b.dataset.os !== "android";
+    draw();
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  // deep link: inspector.html#editing/dark
+  const [hs, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1796032080.272508,
-    "seen": 1796032178.877602,
-    "ast_hash": "6fe3bbb54670d8341d3fbeac7cdc16e8",
+    "mtime": 1796039420.3726249,
+    "seen": 1796039438.193811,
+    "ast_hash": "8ccf04f9b0bd6f66144fdc39b04e2764",
     "semantic_hash": ""
   },
   "src/components/ConnectionsPane.tsx": {
@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "src/components/Icon.tsx": {
-    "mtime": 1796033670.3701966,
-    "seen": 1796033762.180863,
-    "ast_hash": "e7c67478a324dc5b632a3bb82aa5ba51",
+    "mtime": 1796039338.7035134,
+    "seen": 1796039438.193815,
+    "ast_hash": "a4489a4b95e32911b6c8d9aa925139ee",
     "semantic_hash": ""
   },
   "src/components/JsonView.tsx": {
@@ -156,9 +156,9 @@
     "semantic_hash": "ec72e020be827d146f936c4750bdbdb0"
   },
   "src/components/LayoutPane.tsx": {
-    "mtime": 1796029648.0863569,
-    "seen": 1796029653.021003,
-    "ast_hash": "58630a51ae83215eae363c80d36c2096",
+    "mtime": 1796058466.6875434,
+    "seen": 1796058478.748138,
+    "ast_hash": "68842a67fa2947cff9dffad47f4ba87e",
     "semantic_hash": ""
   },
   "src/components/LogsPane.tsx": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "src/components/Modals.tsx": {
-    "mtime": 1796033751.4799151,
-    "seen": 1796033762.180866,
-    "ast_hash": "2e7eaa1a8e2eee9321ecd05bc83e4ff2",
+    "mtime": 1796034067.587448,
+    "seen": 1796039438.19382,
+    "ast_hash": "69bb183c41823f267464c522e87d49b4",
     "semantic_hash": ""
   },
   "src/components/NetBits.tsx": {
@@ -210,10 +210,10 @@
     "semantic_hash": ""
   },
   "src/components/Sidebar.tsx": {
-    "mtime": 1796016480.919568,
-    "seen": 1796018070.093951,
-    "ast_hash": "10440f6c2b5c2ad9bd48a2defc06cdfa",
-    "semantic_hash": "10440f6c2b5c2ad9bd48a2defc06cdfa"
+    "mtime": 1796039420.372857,
+    "seen": 1796039438.193825,
+    "ast_hash": "07bb9fd5a31931785cb765dac7b0d481",
+    "semantic_hash": ""
   },
   "src/components/VirtualList.tsx": {
     "mtime": 1796019828.0438876,
@@ -246,10 +246,10 @@
     "semantic_hash": ""
   },
   "src/lib/data.ts": {
-    "mtime": 1796016083.1846664,
-    "seen": 1796018070.093954,
-    "ast_hash": "ba9b405869ef34ed09d59010bd021953",
-    "semantic_hash": "ba9b405869ef34ed09d59010bd021953"
+    "mtime": 1796039288.9054635,
+    "seen": 1796039438.193829,
+    "ast_hash": "184a641c5139d96ae0a7993ce3cb5f1c",
+    "semantic_hash": ""
   },
   "src/lib/diff.ts": {
     "mtime": 1796016099.1886783,
@@ -282,9 +282,9 @@
     "semantic_hash": "160c745d4208b938e156dbb02c0d35db"
   },
   "src/lib/plugins.ts": {
-    "mtime": 1796028395.4551136,
-    "seen": 1796028396.769356,
-    "ast_hash": "c899176cd282b4786d3dfbdbf36636d1",
+    "mtime": 1796039420.3722334,
+    "seen": 1796039438.193834,
+    "ast_hash": "766939bc677c631a19daa5efa74edd14",
     "semantic_hash": ""
   },
   "src/lib/profile.ts": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796032112.4783084,
-    "seen": 1796032178.877631,
-    "ast_hash": "bd31950fedf80d1a6a6cb030ac9cb04b",
+    "mtime": 1796036538.8350706,
+    "seen": 1796039438.193845,
+    "ast_hash": "fe652c8d4ffe2b1812fe133051ed65f1",
     "semantic_hash": ""
   },
   "docs/RELEASING.md": {
@@ -543,6 +543,36 @@
     "mtime": 1796033172.306933,
     "seen": 1796033202.047122,
     "ast_hash": "3412c3fd9bc0789e27a69d4f823eecb0",
+    "semantic_hash": ""
+  },
+  "src/components/InspectorPane.tsx": {
+    "mtime": 1796058483.8388515,
+    "seen": 1796058486.62205,
+    "ast_hash": "18d71f99e64409c44fc98d3d02444aba",
+    "semantic_hash": ""
+  },
+  "src/lib/inspector.ts": {
+    "mtime": 1796039424.640607,
+    "seen": 1796039438.193832,
+    "ast_hash": "81bf35743c309bbe80deb4b2b74f4df8",
+    "semantic_hash": ""
+  },
+  ".hallmark/preview/inspector.html": {
+    "mtime": 1796058431.360163,
+    "seen": 1796058478.748163,
+    "ast_hash": "77ca6288422ec11fe8b0d5d7c79eed0d",
+    "semantic_hash": ""
+  },
+  ".hallmark/preview/settings.html": {
+    "mtime": 1796034025.9578972,
+    "seen": 1796039438.193842,
+    "ast_hash": "d942aa9fe1835436b0308a81b66ebd20",
+    "semantic_hash": ""
+  },
+  "src/components/OverlayBar.tsx": {
+    "mtime": 1796058461.4257207,
+    "seen": 1796058478.748142,
+    "ast_hash": "2a4fee413e74fb4ad874ba688ecf5ba5",
     "semantic_hash": ""
   }
 }

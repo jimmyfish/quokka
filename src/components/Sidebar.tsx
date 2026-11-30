@@ -39,7 +39,7 @@ function pluginIcon(id: string) {
     case "databases":
       return <Database {...ico} />;
     case "layout":
-    case "Inspector":
+    case "inspector":
       return <Layers {...ico} />;
     case "Navigation":
       return <Navigation {...ico} />;
