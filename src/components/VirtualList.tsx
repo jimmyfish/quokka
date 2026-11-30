@@ -12,6 +12,7 @@ export function VirtualList({
   onFollowChange,
   className,
   header,
+  minWidth,
 }: {
   count: number;
   rowHeight: number;
@@ -20,6 +21,8 @@ export function VirtualList({
   onFollowChange?: (atBottom: boolean) => void;
   className?: string;
   header?: React.ReactNode;
+  /** the narrowest the columns go: below it the list scrolls sideways, header and rows together */
+  minWidth?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
@@ -63,10 +66,12 @@ export function VirtualList({
 
   return (
     <div ref={ref} className={`vlist ${className ?? ""}`} onScroll={onScroll}>
-      {header}
-      <div className="vlist-inner" style={{ height: count * rowHeight }}>
-        <div className="vlist-rows" style={{ transform: `translateY(${first * rowHeight}px)` }}>
-          {rows}
+      <div className="vlist-wide" style={minWidth ? { minWidth } : undefined}>
+        {header}
+        <div className="vlist-inner" style={{ height: count * rowHeight }}>
+          <div className="vlist-rows" style={{ transform: `translateY(${first * rowHeight}px)` }}>
+            {rows}
+          </div>
         </div>
       </div>
     </div>

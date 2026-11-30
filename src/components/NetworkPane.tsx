@@ -14,6 +14,8 @@ import { Eraser, FlaskConical, Search, Terminal, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
 
 const ROW = 26;
+/** every column at its width, the path at 240px: narrower than this and the list scrolls sideways */
+const LIST_MIN = 900;
 
 type View = "live" | "history" | "mocks";
 
@@ -183,6 +185,7 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
           <VirtualList
             count={rows.length}
             rowHeight={ROW}
+            minWidth={LIST_MIN}
             follow={follow && !picked}
             onFollowChange={(b) => b !== follow && setFollow(b)}
             header={

@@ -18,5 +18,3 @@
 .hi-line.hi-minus { background: color-mix(in srgb, var(--color-error) 11%, transparent); }
 .hi-line.hi-minus .hi-sign { color: var(--color-error); }
 .hi-skip { padding: var(--space-3xs) var(--space-sm); color: var(--color-muted); background: var(--color-paper-2); font-size: var(--text-sm); }
-/* with the comparison open, the URL keeps the room: size and time are in the detail */
-.hi-picked .nt-row .nt-size, .hi-picked .nt-row .nt-dur { display: none; }

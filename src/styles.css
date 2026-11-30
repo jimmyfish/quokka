@@ -213,6 +213,8 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 .dot.err { background: var(--color-error); }
 /* VirtualList.tsx: used by the logs, the network table and the plugin console */
 .vlist { flex: 1; min-height: 0; min-width: 0; overflow: auto; position: relative; }
+/* header and rows share one width, so a list wider than its pane scrolls sideways as one table */
+.vlist-wide { position: relative; }
 .vlist-inner { position: relative; }
 .vlist-rows { position: absolute; left: 0; right: 0; top: 0; }
 .vrow { display: flex; align-items: center; gap: var(--space-sm); padding: 0 var(--space-md); white-space: nowrap; overflow: hidden; border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent); font: var(--text-table) var(--font-table); cursor: default; }

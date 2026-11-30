@@ -12,6 +12,8 @@ import { FlaskConical, Trash2, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
 
 const ROW = 26;
+/** every column at its width, the URL at 300px: narrower than this and the list scrolls sideways */
+const LIST_MIN = 820;
 
 function when(at: number) {
   const d = new Date(at);
@@ -288,10 +290,11 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
           Delete history
         </button>
       </div>
-      <div className={`split${picked ? " hi-picked" : ""}`} style={{ gridTemplateColumns: picked ? cols : "minmax(0, 1fr)" }}>
+      <div className="split" style={{ gridTemplateColumns: picked ? cols : "minmax(0, 1fr)" }}>
         <VirtualList
           count={rows.length}
           rowHeight={ROW}
+          minWidth={LIST_MIN}
           header={
             <div className="vhead nt-row" style={{ height: ROW + 4 }}>
               <span className="hi-when">Time</span>
