@@ -1,0 +1,45 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept), ypacapy's Updates taste · surface: absolute
+ * nav: the project's strip, rail and Settings sections, kept · signature: Settings > Updates opens on the quokka sunbathing, its version and one status pill; the chip beside the gear carries each step · states: not checked, checking, up to date, available, downloading, installing, ready, check failed, install failed, dev build
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: H, the hero card and the switch rows under it are two recipes in one pane; the card is the status, the rows are settings */
+/* Hallmark · dismissed 23 · .upd-hero-prog is a 3px edge inside a 420px card, scaled by progress; never a viewport fill */
+/* Port on approval: the .upd-hero rules into src/components/Modals.css (Settings > Updates lives in Modals.tsx).
+ * The chip and popover keep src/components/UpdateChip.css; only their copy changes. The sun comes from about.css (.about-sun). */
+
+/* ---------- Settings > Updates: a hero card on top, the settings rows under it ---------- */
+.upd-hero {
+  position: relative; display: grid; justify-items: center; gap: var(--space-2xs); margin-bottom: var(--space-md);
+  padding: var(--space-lg) var(--space-md) var(--space-md); overflow: hidden; text-align: center; isolation: isolate;
+  border: 1px solid var(--color-rule); border-radius: 10px;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--color-warn) 12%, transparent), transparent 70%), var(--color-paper);
+}
+/* the sun at two thirds size */
+.upd-hero .about-sun { width: 56px; height: 56px; margin-bottom: var(--space-sm); }
+.upd-hero .about-sun img { width: 56px; height: 56px; }
+.upd-hero .about-sun .rays { inset: -18px; }
+.upd-hero .about-sun .sand { left: 8px; right: 8px; bottom: -5px; height: 8px; }
+.upd-hero-name { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; }
+.upd-hero-name code { margin-left: var(--space-2xs); font: 600 var(--text-sm) / 1 var(--font-mono); color: var(--color-muted); letter-spacing: 0; }
+/* one pill for the state, coloured by it */
+.upd-pill {
+  --c: var(--color-muted);
+  display: inline-flex; align-items: center; gap: var(--space-2xs); height: 24px; padding: 0 var(--space-xs); border-radius: var(--radius-pill);
+  font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
+}
+.upd-pill .ico { width: 13px; height: 13px; }
+.upd-pill.ok { --c: var(--color-ok); }
+.upd-pill.new, .upd-pill.busy { --c: var(--color-link); }
+.upd-pill.bad { --c: var(--color-error); }
+.upd-pill.dev { --c: var(--color-warn); font-family: var(--font-mono); }
+.upd-hero-sub { max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); font-size: var(--text-sm); }
+/* progress along the card's bottom edge */
+.upd-hero-prog {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-accent);
+  transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform var(--dur-short) var(--ease-out);
+}
+.upd-hero-ctl { display: flex; gap: var(--space-xs); margin-top: var(--space-xs); }
+.upd-hero-ctl .btn { gap: var(--space-2xs); height: 28px; min-height: 28px; padding: 0 var(--space-sm); font-size: var(--text-sm); }
+.upd-hero-ctl .btn .ico { width: 14px; height: 14px; }
+.set-item[aria-disabled="true"] .set-text { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .upd-hero-prog { transition: none; } }

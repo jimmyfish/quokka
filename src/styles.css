@@ -233,3 +233,11 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 .vhead { position: sticky; top: 0; z-index: var(--z-raised); display: flex; align-items: center; gap: var(--space-sm); padding: 0 var(--space-md); background: var(--color-paper); border-bottom: 1px solid var(--color-rule); font: 600 var(--text-sm) var(--font-ui); color: var(--color-muted); white-space: nowrap; }
 .vrow > span, .vhead > span { flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; }
 .vrow > .grow, .vhead > .grow { flex: 1; min-width: 0; }
+
+/* In-app updates: a text link with an external-link icon, used by the update chip's popover and Settings > Updates */
+.upd-link {
+  display: inline-flex; align-items: center; gap: var(--space-2xs); padding: 0; border: none; background: none;
+  color: var(--color-link); font-size: var(--text-sm); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px;
+}
+.upd-link .ico { width: 12px; height: 12px; }
+.upd-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }

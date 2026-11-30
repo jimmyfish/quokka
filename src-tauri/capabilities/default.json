@@ -9,6 +9,12 @@
     "dialog:allow-save",
     "core:window:allow-start-dragging",
     "core:window:allow-toggle-maximize",
+    "updater:default",
+    "process:allow-restart",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/jimmyfish/quokka/*" }]
+    },
     {
       "identifier": "opener:allow-reveal-item-in-dir",
       "allow": [{ "path": "$HOME/.config/quokka/**" }, { "path": "$HOME/.config/quokka" }, { "path": "$HOME/.config/quokka_dev/**" }, { "path": "$HOME/.config/quokka_dev" }]

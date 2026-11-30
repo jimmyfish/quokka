@@ -1,4 +1,11 @@
-# Push a tag like v0.1.0 to build installers for every platform and attach them to a draft release.
+# Push a tag like v0.1.0 to build installers for every platform and attach them to a draft release,
+# together with latest.json, the manifest the in-app updater reads (src/lib/updater.ts). Publish the
+# draft by hand: until then /releases/latest/ (and so every installed copy) keeps pointing at the
+# previous release. See docs/RELEASING.md.
+#
+# Required repository secrets (Settings > Secrets and variables > Actions), for signing the update bundles:
+#   TAURI_SIGNING_PRIVATE_KEY           contents of ~/.tauri/quokka.key
+#   TAURI_SIGNING_PRIVATE_KEY_PASSWORD  the password chosen when generating it
 name: release
 
 on:
@@ -12,16 +19,40 @@ jobs:
   create-release:
     runs-on: ubuntu-latest
     outputs:
-      release_id: ${{ steps.release.outputs.id }}
+      release_id: ${{ steps.release.outputs.result }}
     steps:
+      # CHANGELOG.md is read for the release notes
       - uses: actions/checkout@v4
       # One release up front, so the matrix jobs upload to it instead of racing to create it.
       - id: release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" --draft --generate-notes --title "quokka $GITHUB_REF_NAME"
-          echo "id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const tag = context.ref.replace("refs/tags/", "");
+            const version = tag.replace(/^v/, "");
+            // The notes are this version's section of CHANGELOG.md: from "## [x.y.z]" up to the next
+            // "## " heading or the "[x.y.z]: url" links at the end. They are the release body and "notes"
+            // in latest.json, which the update chip shows. No section: GitHub's generated notes instead.
+            const esc = version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const changelog = fs.existsSync("CHANGELOG.md") ? fs.readFileSync("CHANGELOG.md", "utf8") : "";
+            const m = changelog.match(new RegExp(`^## \\[${esc}\\]([^\\n]*)\\n([\\s\\S]*?)(?=^## |^\\[[^\\]]+\\]: |(?![\\s\\S]))`, "m"));
+            const body = m ? m[2].trim() : "";
+            if (!body) core.warning(`No "## [${version}]" section in CHANGELOG.md; using GitHub's generated notes.`);
+            else if (/unreleased/i.test(m[1])) core.warning(`CHANGELOG.md still marks ${version} as Unreleased.`);
+            const { data } = await github.rest.repos.createRelease({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              tag_name: tag,
+              name: `quokka ${tag}`,
+              // Notes edited on the draft later reach the release page but not latest.json, which the
+              // updater-manifest job writes from the body as it is then: edit CHANGELOG.md before tagging.
+              body,
+              generate_release_notes: !body,
+              draft: true,
+              prerelease: false,
+            });
+            return data.id;
 
   build:
     name: ${{ matrix.name }}
@@ -86,10 +117,72 @@ jobs:
 
       - run: bun install --frozen-lockfile
 
+      # bundle.createUpdaterArtifacts makes each build also sign its update bundle (.app.tar.gz, .AppImage,
+      # -setup.exe) and upload the .sig beside it. latest.json is written once, by updater-manifest below:
+      # six jobs merging into it as they finish would overwrite each other's entries.
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: bun tauri
           releaseId: ${{ needs.create-release.outputs.release_id }}
           args: --target ${{ matrix.target }} ${{ matrix.bundles }}
+          includeUpdaterJson: false
+
+  # latest.json for the in-app updater: one entry per platform, each the update bundle's URL and the
+  # contents of its .sig. Fails, naming what is missing, unless all six are on the release, so a
+  # draft with a partial manifest is never there to publish by mistake.
+  updater-manifest:
+    needs: [create-release, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const release_id = Number("${{ needs.create-release.outputs.release_id }}");
+            const tag = context.ref.replace("refs/tags/", "");
+            const { data: release } = await github.rest.repos.getRelease({ owner, repo, release_id });
+            const assets = await github.paginate(github.rest.repos.listReleaseAssets, { owner, repo, release_id, per_page: 100 });
+            // Which update bundle each platform installs. Windows uses the NSIS installer: windows-aarch64 has no .msi.
+            const want = {
+              "darwin-aarch64": (n) => n.endsWith(".app.tar.gz") && /aarch64/.test(n),
+              "darwin-x86_64": (n) => n.endsWith(".app.tar.gz") && /x64|x86_64/.test(n),
+              "linux-x86_64": (n) => n.endsWith(".AppImage") && /amd64|x86_64/.test(n),
+              "linux-aarch64": (n) => n.endsWith(".AppImage") && /aarch64|arm64/.test(n),
+              "windows-x86_64": (n) => n.endsWith("-setup.exe") && /x64/.test(n),
+              "windows-aarch64": (n) => n.endsWith("-setup.exe") && /arm64|aarch64/.test(n),
+            };
+            const platforms = {};
+            const missing = [];
+            for (const [platform, match] of Object.entries(want)) {
+              const found = assets.filter((a) => match(a.name));
+              const bundle = found.length === 1 ? found[0] : undefined;
+              const sig = bundle && assets.find((a) => a.name === `${bundle.name}.sig`);
+              if (!bundle || !sig) {
+                missing.push(`${platform} (${found.length ? found.map((a) => a.name).join(", ") + (bundle ? ": no .sig" : ": more than one") : "no bundle"})`);
+                continue;
+              }
+              const res = await github.request("GET /repos/{owner}/{repo}/releases/assets/{asset_id}", {
+                owner, repo, asset_id: sig.id, headers: { accept: "application/octet-stream" },
+              });
+              const signature = Buffer.from(res.data).toString("utf8").trim();
+              // the URL it will have once the draft is published
+              const url = `https://github.com/${owner}/${repo}/releases/download/${tag}/${encodeURIComponent(bundle.name)}`;
+              platforms[platform] = { signature, url };
+            }
+            if (missing.length) {
+              core.setFailed(`latest.json not written. Missing: ${missing.join("; ")}`);
+              return;
+            }
+            const manifest = { version: tag.replace(/^v/, ""), notes: release.body ?? "", pub_date: new Date().toISOString(), platforms };
+            const old = assets.find((a) => a.name === "latest.json");
+            if (old) await github.rest.repos.deleteReleaseAsset({ owner, repo, asset_id: old.id });
+            await github.rest.repos.uploadReleaseAsset({
+              owner, repo, release_id, name: "latest.json",
+              data: JSON.stringify(manifest, null, 2),
+              headers: { "content-type": "application/json" },
+            });
+            core.info(`latest.json: ${Object.keys(platforms).join(", ")}`);

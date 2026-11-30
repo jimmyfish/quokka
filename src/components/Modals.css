@@ -39,12 +39,187 @@
 .set-reset { font-size: var(--text-sm); }
 .st-hint { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-sm); }
 .st-warn { color: var(--color-warn); font-weight: 600; }
-.ab-dialog { width: 400px; text-align: center; }
-.ab-dialog p { margin: 0 auto var(--space-xs); }
-.ab-dialog footer { justify-content: center; }
-.ab-icon { width: 88px; height: 88px; margin: 0 auto var(--space-xs); }
-.ab-dialog h3 { margin-bottom: var(--space-2xs); }
-.ab-small { font-size: var(--text-sm); }
 .sh-dialog { width: auto; max-width: min(900px, calc(100vw - 64px)); }
 .sh-img { max-height: calc(100vh - 220px); max-width: 100%; margin: 0 auto; border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--color-rule); }
 @media (max-width: 48rem) { .vars { grid-template-columns: 1fr; } .vars ul { display: flex; flex-wrap: wrap; gap: var(--space-2xs); padding: 0 0 var(--space-xs); border-right: none; border-bottom: 1px solid var(--color-rule); } .set-item { flex-wrap: wrap; } }
+
+/* ---------- About quokka (approved 2026-11-30, preview .hallmark/preview/about.html) ----------
+ * In ypacapy's taste: the quokka sunbathing, a copyable version, updates written as a device log line.
+ * .about-sun is also the icon at the top of Settings > Updates. */
+/* ---------- the dialog: its own card, not .dialog, so the hero can run edge to edge ---------- */
+.about {
+  position: relative; width: 420px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: hidden auto; overscroll-behavior: contain;
+  border-radius: var(--radius-card); background: var(--color-paper); border: 1px solid var(--color-rule);
+  -webkit-user-select: text; user-select: text;
+}
+.about-close { position: absolute; top: var(--space-xs); right: var(--space-xs); z-index: 1; }
+.about-close:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* hero: a warm glow from the top, where the sun is */
+.about-hero {
+  display: grid; justify-items: center; gap: var(--space-2xs); padding: var(--space-xl) var(--space-lg) var(--space-md); text-align: center; isolation: isolate;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--color-warn) 14%, transparent), transparent 70%);
+}
+.about-name { margin: var(--space-xs) 0 0; font-size: var(--text-3xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; }
+.about-tag { margin: 0; color: var(--color-muted); font-size: var(--text-md); }
+
+/* ---------- the sun: the icon sunbathing, rays turning slowly behind it, its shadow on the sand ---------- */
+.about-sun { position: relative; display: grid; place-items: center; width: 88px; height: 88px; cursor: pointer; }
+.about-sun img {
+  position: relative; width: 88px; height: 88px; filter: drop-shadow(0 6px 14px var(--color-shadow));
+  transition: transform var(--dur-short) var(--ease-out);
+  animation: sun-settle 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.about-sun:hover img { transform: translateY(-2px) rotate(-4deg); }
+.about-sun:active img { transform: translateY(3px) scale(0.97); }
+/* rays: a ring of soft wedges, masked to a band around the icon */
+.about-sun .rays {
+  position: absolute; inset: -26px; z-index: -1; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--color-warn) 30%, transparent) 0deg 7deg, transparent 7deg 30deg);
+  -webkit-mask: radial-gradient(circle, transparent 44%, var(--color-ink) 50%, var(--color-ink) 62%, transparent 72%);
+  mask: radial-gradient(circle, transparent 44%, var(--color-ink) 50%, var(--color-ink) 62%, transparent 72%);
+  animation: sun-turn 60s linear infinite;
+}
+/* the shadow on the sand: shrinks while the quokka is up in the air */
+.about-sun .sand {
+  position: absolute; left: 14px; right: 14px; bottom: -6px; height: 10px; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-shadow), transparent);
+}
+/* a click: one hop, a squash on landing */
+.about-sun.hop img { animation: sun-hop 0.62s cubic-bezier(0.3, 0.7, 0.4, 1); }
+.about-sun.hop .sand { animation: sun-sand 0.62s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes sun-settle { from { transform: translateY(8px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sun-turn { to { transform: rotate(360deg); } }
+@keyframes sun-hop {
+  0% { transform: none; }
+  18% { transform: translateY(2px) scale(1.04, 0.94); }
+  48% { transform: translateY(-18px) scale(0.98, 1.03); }
+  80% { transform: translateY(1px) scale(1.05, 0.93); }
+  100% { transform: none; }
+}
+@keyframes sun-sand { 0%, 100% { transform: none; opacity: 1; } 48% { transform: scale(0.6); opacity: 0.5; } }
+
+/* version: one click copies it for a bug report */
+.about-verline { display: flex; align-items: center; gap: var(--space-2xs); margin-top: var(--space-xs); }
+.about-ver {
+  display: inline-flex; align-items: center; gap: var(--space-2xs); height: 24px; padding: 0 var(--space-xs);
+  border: none; border-radius: var(--radius-pill); background: var(--color-paper-2); color: var(--color-ink-2);
+  font: 600 var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.about-ver .ico { width: 12px; height: 12px; color: var(--color-muted); }
+.about-ver:hover { background: var(--color-paper-3); box-shadow: inset 0 0 0 1px var(--color-rule); }
+.about-ver:active { transform: translateY(1px); }
+.about-ver:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.about-ver[data-copied], .about-ver[data-copied] .ico { color: var(--color-ok); }
+/* a dev build says so beside the version */
+.build-tag {
+  --c: var(--color-warn);
+  display: inline-flex; align-items: center; height: 24px; padding: 0 var(--space-xs); border-radius: var(--radius-pill);
+  font: 700 var(--text-xs) / 1 var(--font-mono); color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+}
+
+/* ---------- body: the update card, the links, the foot ---------- */
+.about-body { display: grid; gap: var(--space-sm); padding: var(--space-xs) var(--space-lg) var(--space-lg); }
+
+/* the card: one device log line on top, the result under it */
+.about-res { border: 1px solid var(--color-rule); border-radius: 10px; overflow: hidden; }
+.about-res-line {
+  position: relative; display: flex; align-items: baseline; gap: var(--space-xs); padding: var(--space-xs) var(--space-sm);
+  background: var(--color-paper-2); border-bottom: 1px solid var(--color-rule);
+  font: var(--text-table) / 1.4 var(--font-table); font-variant-numeric: tabular-nums;
+}
+.about-res-line .lv { font-weight: 700; color: var(--lv, var(--color-ink)); }
+.about-res-line .tag { color: var(--color-muted); }
+.about-res-line .msg { flex: 1; min-width: 0; color: var(--color-ink-2); overflow-wrap: anywhere; }
+.about-res-line.lv-info { --lv: var(--log-info); }
+.about-res-line.lv-debug { --lv: var(--log-debug); }
+.about-res-line.lv-warn { --lv: var(--log-warn); }
+.about-res-line.lv-error { --lv: var(--log-error); }
+/* what came back, on the right of the line */
+.about-res-line .status { align-self: center; font-weight: 700; color: var(--color-ok); white-space: nowrap; }
+.about-res-line .status.none { color: var(--color-redir); }
+.about-res-line .status.busy { color: var(--color-link); }
+.about-res-line .status.fail { color: var(--color-error); }
+.about-res-line .status.dev { color: var(--color-warn); }
+.about-res-line .status.wait { display: inline-flex; align-items: center; gap: var(--space-2xs); color: var(--color-muted); font-weight: 400; }
+.about-res-line .status.wait .ico { width: 13px; height: 13px; }
+/* download progress fills the line's bottom edge */
+.about-prog {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--color-accent);
+  transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform var(--dur-short) var(--ease-out);
+}
+
+.about-upd-body { display: grid; gap: var(--space-xs); padding: var(--space-sm); font-size: var(--text-sm); line-height: 1.45; }
+.about-upd-row { display: flex; align-items: center; gap: var(--space-sm); }
+.about-upd-text { display: grid; flex: 1; min-width: 0; margin: 0; color: var(--color-ink); }
+.about-upd-text strong { font-weight: 600; }
+.about-upd-text .sub { color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.about-upd-row .btn { flex-shrink: 0; gap: var(--space-2xs); height: 28px; min-height: 28px; padding: 0 var(--space-sm); font-size: var(--text-sm); white-space: nowrap; }
+.about-upd-row .btn .ico { width: 14px; height: 14px; }
+.about-upd-row .upd-link { margin-right: auto; }
+.about-upd .upd-notes { max-height: none; overflow: visible; margin: 0; }
+.about-upd .upd-err { font-size: var(--text-xs); }
+/* release notes: the first three, the rest behind "Show all"; open, the list scrolls inside a fixed height */
+.about-notes { display: grid; gap: var(--space-2xs); }
+.about-notes[data-open] .upd-notes { max-height: 184px; overflow: auto; overscroll-behavior: contain; }
+.about-notes-more { justify-self: start; }
+.about-notes-more .ico { transition: transform var(--dur-short) var(--ease-out); }
+.about-notes[data-open] .about-notes-more .ico { transform: rotate(180deg); }
+/* a dev build: where it comes from, as the lines of one log entry */
+.about-res dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-3xs) var(--space-sm); margin: 0; padding: var(--space-xs) var(--space-sm) var(--space-sm); font: var(--text-table) / 1.5 var(--font-table); }
+.about-res dt { color: var(--color-muted); }
+.about-res dd { margin: 0; color: var(--color-ink); overflow-wrap: anywhere; }
+.about-res dd .muted { color: var(--color-muted); }
+.about-res dd.warn { color: var(--color-warn); }
+
+.about-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3xs); }
+.about-links .btn { gap: var(--space-2xs); height: 28px; min-height: 28px; padding: 0 var(--space-sm); font-size: var(--text-sm); }
+.about-links .btn .ico { width: 14px; height: 14px; }
+.about-foot { margin: 0; text-align: center; color: var(--color-muted); font-size: var(--text-xs); line-height: 1.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .about-sun img, .about-sun .rays, .about-sun.hop img, .about-sun.hop .sand { animation: none; }
+  .about-sun img, .about-prog, .about-notes-more .ico { transition: none; }
+  .about-sun:hover img, .about-sun:active img { transform: none; }
+}
+
+/* ---------- Settings > Updates (approved 2026-11-30, preview .hallmark/preview/updates.html) ---------- */
+.set-ctl .btn { white-space: nowrap; }
+/* ---------- Settings > Updates: a hero card on top, the settings rows under it ---------- */
+.upd-hero {
+  position: relative; display: grid; justify-items: center; gap: var(--space-2xs); margin-bottom: var(--space-md);
+  padding: var(--space-lg) var(--space-md) var(--space-md); overflow: hidden; text-align: center; isolation: isolate;
+  border: 1px solid var(--color-rule); border-radius: 10px;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--color-warn) 12%, transparent), transparent 70%), var(--color-paper);
+}
+/* the sun at two thirds size */
+.upd-hero .about-sun { width: 56px; height: 56px; margin-bottom: var(--space-sm); }
+.upd-hero .about-sun img { width: 56px; height: 56px; }
+.upd-hero .about-sun .rays { inset: -18px; }
+.upd-hero .about-sun .sand { left: 8px; right: 8px; bottom: -5px; height: 8px; }
+.upd-hero-name { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--color-ink); overflow-wrap: break-word; min-width: 0; }
+.upd-hero-name code { margin-left: var(--space-2xs); font: 600 var(--text-sm) / 1 var(--font-mono); color: var(--color-muted); letter-spacing: 0; }
+/* one pill for the state, coloured by it */
+.upd-pill {
+  --c: var(--color-muted);
+  display: inline-flex; align-items: center; gap: var(--space-2xs); height: 24px; padding: 0 var(--space-xs); border-radius: var(--radius-pill);
+  font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c);
+  background: color-mix(in srgb, var(--c) 11%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 28%, transparent);
+}
+.upd-pill .ico { width: 13px; height: 13px; }
+.upd-pill.ok { --c: var(--color-ok); }
+.upd-pill.new, .upd-pill.busy { --c: var(--color-link); }
+.upd-pill.bad { --c: var(--color-error); }
+.upd-pill.dev { --c: var(--color-warn); font-family: var(--font-mono); }
+.upd-hero-sub { max-width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); font-size: var(--text-sm); }
+/* progress along the card's bottom edge */
+.upd-hero-prog {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--color-accent);
+  transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform var(--dur-short) var(--ease-out);
+}
+.upd-hero-ctl { display: flex; gap: var(--space-xs); margin-top: var(--space-xs); }
+.upd-hero-ctl .btn { gap: var(--space-2xs); height: 28px; min-height: 28px; padding: 0 var(--space-sm); font-size: var(--text-sm); }
+.upd-hero-ctl .btn .ico { width: 14px; height: 14px; }
+.set-item[aria-disabled="true"] .set-text { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .upd-hero-prog { transition: none; } }

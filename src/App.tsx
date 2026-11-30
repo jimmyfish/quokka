@@ -1,5 +1,6 @@
 import "./App.css";
 import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { autoSelect, useStore } from "./store";
 import { Sidebar } from "./components/Sidebar";
 import { Modals } from "./components/Modals";
@@ -14,6 +15,8 @@ import { PluginConsole } from "./components/PluginConsole";
 import { ConnectionsPane } from "./components/ConnectionsPane";
 import { WorkHead } from "./components/WorkHead";
 import { ServerCard } from "./components/ServerCard";
+import { UpdateChip } from "./components/UpdateChip";
+import { useUpdates } from "./updates";
 import { pluginMeta } from "./lib/plugins";
 import { DEFAULT_SCHEME, findScheme, isDark, schemeTokens } from "./lib/themes";
 import { Cable, ListTree, PanelLeft, Settings2, ico, icoLg } from "./components/Icon";
@@ -75,7 +78,7 @@ function useTypeTokens() {
   }, [s.fontUi, s.fontTable, s.fontMono, s.fontSizeUi, s.fontSizeTable, s.fontSizeCode]);
 }
 
-/** Title strip: the sidebar toggle and Settings, right of the native traffic lights. Drag it to move the window. */
+/** Title strip: the sidebar toggle, the update chip (only while there is an update to act on) and Settings, right of the native traffic lights. Drag it to move the window. */
 function AppStrip() {
   const settingsOpen = useStore((s) => s.modal?.kind === "settings");
   const sidebarShown = useStore((s) => !s.settings.sidebarHidden);
@@ -95,6 +98,7 @@ function AppStrip() {
             <PanelLeft {...ico} />
           </button>
         </div>
+        <UpdateChip />
         <button type="button" className="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" aria-expanded={settingsOpen} onClick={() => st.openModal({ kind: "settings" })}>
           <Settings2 {...ico} />
         </button>
@@ -207,6 +211,25 @@ export default function App() {
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
+  }, []);
+
+  // Updates: one quiet check once settings have loaded (Settings > Updates can turn it off), and
+  // "Check for Updates…" in the app menu, which opens the chip's popover or Settings > Updates
+  useEffect(() => {
+    if (!loaded || useStore.getState().settings.autoUpdateCheck === false) return;
+    void useUpdates.getState().check({ quiet: true });
+  }, [loaded]);
+  useEffect(() => {
+    const unlisten = listen("menu:check-updates", async () => {
+      const u = useUpdates.getState();
+      const busy = ["downloading", "installing", "ready"].includes(u.state.kind);
+      const s = busy ? u.state : await u.check();
+      if (s.kind === "available" || busy) u.setPopover(true);
+      else useStore.getState().openModal({ kind: "settings", section: "updates" });
+    });
+    return () => {
+      void unlisten.then((off) => off());
+    };
   }, []);
 
   useEffect(() => {

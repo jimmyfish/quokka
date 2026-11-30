@@ -93,6 +93,8 @@ export interface Settings {
   fontSizeUi?: number;
   fontSizeTable?: number;
   fontSizeCode?: number;
+  /** false: no update check when quokka opens (Settings > Updates); unset means on */
+  autoUpdateCheck?: boolean;
   sidebarWidth?: number;
   /** ⌘\ hides the devices sidebar; the rail stays */
   sidebarHidden?: boolean;

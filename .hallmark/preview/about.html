@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of About quokka in ypacapy's taste: the quokka sunbathing, a copyable version, and updates written as a device log line, in every updater state.">
+<title>quokka · about preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/components/UpdateChip.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="about.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="checking">Checking (About opened, nothing checked yet)</option>
+      <option value="current">Up to date</option>
+      <option value="available" selected>Update available</option>
+      <option value="downloading">Downloading</option>
+      <option value="installing">Installing</option>
+      <option value="ready">Ready to restart</option>
+      <option value="checkfail">Check failed</option>
+      <option value="installfail">Install failed</option>
+      <option value="dev">Dev build</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <span>Opened from the app menu, quokka &gt; About quokka. Click the quokka; click the version.</span>
+  </div>
+
+  <div class="pv-stage">
+    <div class="backdrop">
+      <div class="about" role="dialog" aria-modal="true" aria-labelledby="about-name">
+        <button type="button" class="icon-btn about-close" aria-label="Close">
+          <svg aria-hidden="true" class="ico"><use href="#i-x"/></svg>
+        </button>
+        <header class="about-hero">
+          <div class="about-sun" id="sun" aria-hidden="true">
+            <span class="rays"></span>
+            <span class="sand"></span>
+            <img src="../../public/app-icon.png" alt="">
+          </div>
+          <h2 class="about-name" id="about-name">quokka</h2>
+          <p class="about-tag">Smiles back at your crash logs.</p>
+          <div class="about-verline" id="verline">
+            <button type="button" class="about-ver" title="Copy version" id="ver">v0.1.0<svg aria-hidden="true" class="ico"><use href="#i-copy"/></svg></button>
+          </div>
+        </header>
+        <div class="about-body">
+          <div class="about-res about-upd" aria-label="Updates" aria-live="polite" id="card">
+            <div class="about-res-line lv-info"><b class="lv">I</b><span class="tag">updater:</span><span class="msg">GET releases/latest</span><span class="status">1 update</span></div>
+            <div class="about-upd-body">
+              <p class="about-upd-text"><strong>quokka 0.1.1 is out</strong><span class="sub">You’re on 0.1.0. Released 2 Dec 2026.</span></p>
+            </div>
+          </div>
+          <nav class="about-links" aria-label="Links">
+            <button type="button" class="btn btn--quiet"><svg aria-hidden="true" class="ico"><use href="#i-github"/></svg>GitHub</button>
+            <button type="button" class="btn btn--quiet"><svg aria-hidden="true" class="ico"><use href="#i-circle-dot"/></svg>Report an issue</button>
+          </nav>
+          <p class="about-foot">A debugger for apps with the Flipper SDK. Meta archived Flipper; quokka speaks its protocol, so those apps connect unchanged.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  const ext = (label) => `<button type="button" class="upd-link">${label}${icon("ext")}</button>`;
+  const line = (lv, letter, tag, msg, status, prog) =>
+    `<div class="about-res-line lv-${lv}"><b class="lv">${letter}</b><span class="tag">${tag}:</span><span class="msg">${msg}</span>${status}${prog === undefined ? "" : `<i class="about-prog" style="--p: ${prog / 100}"></i>`}</div>`;
+  const st = (cls, text) => `<span class="status ${cls}">${text}</span>`;
+  const wait = (text) => `<span class="status wait">${icon("loader", "ico upd-spin")}${text}</span>`;
+  const text = (main, sub) => `<p class="about-upd-text">${main}<span class="sub">${sub}</span></p>`;
+  const row = (...parts) => `<div class="about-upd-row">${parts.join("")}</div>`;
+  const body = (...parts) => `<div class="about-upd-body">${parts.join("")}</div>`;
+  const again = (disabled) => `<button type="button" class="btn"${disabled ? " disabled" : ""}>${icon("refresh")}Check again</button>`;
+  const NOTES = [
+    "Check for Updates in the app menu",
+    "Fix: the Network detail keeps its scroll position after a resize",
+    "Shared preferences show booleans as switches",
+    "Fix: an iOS simulator that reboots reconnects without a restart",
+    "Databases: copy a row as JSON",
+  ];
+  let notesOpen = false;
+  const notes = () =>
+    `<div class="about-notes"${notesOpen ? " data-open" : ""}><ul class="upd-notes">${(notesOpen ? NOTES : NOTES.slice(0, 3)).map((n) => `<li>${n}</li>`).join("")}</ul>
+      <button type="button" class="upd-link about-notes-more" aria-expanded="${notesOpen}" data-notes>${notesOpen ? "Show less" : `Show all ${NOTES.length} changes`}${icon("chevron-down")}</button></div>`;
+  const CHECK = "GET releases/latest";
+
+  // About checks once when it opens if nothing has been checked yet, so "checking" is what a first open shows
+  const CARD = {
+    checking: () => line("info", "I", "updater", CHECK, wait("running")) + body(row(text("Asking GitHub what’s new…", "github.com/jimmyfish/quokka"), again(true))),
+    current: () => line("info", "I", "updater", CHECK, st("none", "no update")) + body(row(text("You’re on the latest. Back to sunbathing.", "Checked just now"), again(false))),
+    available: () =>
+      line("info", "I", "updater", CHECK, st("", "1 update")) +
+      body(text("<strong>quokka 0.1.1 is out</strong>", "You’re on 0.1.0. Released 2 Dec 2026."), notes(), row(ext("Release notes"), `<button type="button" class="btn btn--primary">${icon("arrow-down")}Install update</button>`)),
+    downloading: () => line("info", "I", "updater", "download 0.1.1", st("busy", "42%"), 42) + body(row(text("Downloading 0.1.1, 42%", "5.1 of 12.2 MB. Go on, keep working."))),
+    installing: () => line("info", "I", "updater", "verify 0.1.1", wait("verifying"), 100) + body(row(text("Installing 0.1.1…", "Downloaded, and the signature checks out."))),
+    ready: () =>
+      line("info", "I", "updater", "install 0.1.1", st("busy", "awaiting restart")) +
+      body(row(text("<strong>0.1.1 is in</strong>", "Restart quokka to finish."), `<button type="button" class="btn btn--primary">${icon("refresh")}Restart now</button>`)),
+    checkfail: () =>
+      line("warn", "W", "updater", CHECK, st("fail", "failed")) +
+      body(`<p class="upd-err">error sending request for url (https://github.com/jimmyfish/quokka/releases/latest/download/latest.json)</p>`, row(ext("Download from GitHub"), `<button type="button" class="btn">Try again</button>`)),
+    installfail: () =>
+      line("error", "E", "updater", "install 0.1.1", st("fail", "rolled back")) +
+      body(`<p class="upd-err">signature verification failed</p>`, row(text("0.1.0 is unchanged", "Nothing was replaced."), `<button type="button" class="btn">Try again</button>`)),
+    dev: () =>
+      line("debug", "D", "build", "describe", st("dev", "dev build")) +
+      `<dl><dt>version</dt><dd>v0.1.0-3-g3de83da+ <span class="muted">3 commits after v0.1.0</span></dd><dt>branch</dt><dd>v0.1.0</dd><dt>commit</dt><dd>3de83da <span class="muted">+ uncommitted changes</span></dd><dt>started</dt><dd>30 Nov 2026, 14:02</dd><dt>updates</dt><dd class="warn">off in dev builds</dd></dl>`,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let copied = false;
+  function render() {
+    const s = $("pv-state").value;
+    $("card").innerHTML = CARD[s]();
+    const shown = s === "dev" ? "v0.1.0-3-g3de83da+" : "v0.1.0";
+    $("verline").innerHTML = `${s === "dev" ? '<span class="build-tag">dev</span>' : ""}<button type="button" class="about-ver" title="Copy version" id="ver"${copied ? " data-copied" : ""}>${copied ? "Copied" : shown}${icon("copy")}</button>`;
+  }
+  $("pv-state").addEventListener("change", () => { notesOpen = false; render(); });
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-notes]")) { notesOpen = !notesOpen; render(); }
+    if (e.target.closest("#ver")) { copied = true; render(); setTimeout(() => { copied = false; render(); }, 1400); }
+  });
+  // a click on the quokka: one hop
+  $("sun").addEventListener("click", () => {
+    const el = $("sun");
+    el.classList.remove("hop");
+    void el.offsetWidth;
+    el.classList.add("hop");
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+  });
+  // deep link: about.html#dev/dark picks the state and the theme
+  const [hst, ht] = location.hash.slice(1).split("/");
+  if (hst && $("pv-state").querySelector(`option[value="${hst}"]`)) $("pv-state").value = hst;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.theme === document.documentElement.dataset.theme));
+  render();
+})();
+</script>
+</body>
+</html>

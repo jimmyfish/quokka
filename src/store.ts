@@ -8,7 +8,10 @@ import { listenData } from "./lib/data";
 import { pluginMeta } from "./lib/plugins";
 import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Selection, ServerStatus, Settings } from "./types";
 
-export type Modal = { kind: "settings" } | { kind: "about" } | { kind: "screenshot"; serial: string; data: string } | null;
+/** Settings sections, in sidebar order. */
+export type SettingsSection = "appearance" | "devices" | "connections" | "network" | "updates";
+
+export type Modal = { kind: "settings"; section?: SettingsSection } | { kind: "about" } | { kind: "screenshot"; serial: string; data: string } | null;
 
 interface State {
   loaded: boolean;

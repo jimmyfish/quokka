@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of quokka's in-app updates in ypacapy's taste: the title-strip chip and its popover for each step, Settings > Updates opening on the quokka sunbathing, and what Check for Updates opens.">
+<title>quokka · updates preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/ServerCard.css">
+<link rel="stylesheet" href="../../src/components/Modals.css">
+<link rel="stylesheet" href="../../src/components/UpdateChip.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="about.css">
+<link rel="stylesheet" href="updates.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1"/><path d="M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9"/><path d="M21 21v-2h-4"/><path d="M3 5h4V3"/><path d="M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></symbol>
+  <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <span>Opened from</span>
+    <div class="seg" role="group" aria-label="Screen" id="pv-screen">
+      <button type="button" aria-pressed="true" data-screen="strip">Title strip chip</button>
+      <button type="button" aria-pressed="false" data-screen="settings">Settings &gt; Updates</button>
+      <button type="button" aria-pressed="false" data-screen="menu">Check for Updates…</button>
+    </div>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="none">Not checked yet</option>
+      <option value="checking">Checking</option>
+      <option value="current">Up to date</option>
+      <option value="available" selected>Update available</option>
+      <option value="downloading">Downloading</option>
+      <option value="installing">Installing</option>
+      <option value="ready">Ready to restart</option>
+      <option value="checkfail">Check failed</option>
+      <option value="installfail">Install failed</option>
+      <option value="dev">Dev build</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint">The chip shows only while there is an update to act on. Click it to open or close its popover.</p>
+  </div>
+
+  <div class="pv-stage" id="pv-app">
+    <div class="app" data-sidebar="hidden">
+      <div class="app-strip">
+        <div class="strip-end">
+          <div class="strip-layout" role="group" aria-label="Layout">
+            <button type="button" class="icon-btn" title="Sidebar  ⌘\" aria-label="Show sidebar" aria-pressed="false">
+              <svg aria-hidden="true" class="ico"><use href="#i-panel-left"/></svg>
+            </button>
+          </div>
+          <div class="upd-anchor" id="upd">
+            <button type="button" class="upd-chip" aria-haspopup="dialog" aria-expanded="true" id="upd-chip">
+              <svg aria-hidden="true" class="ico"><use href="#i-arrow-down"/></svg>Update 0.1.1
+            </button>
+            <div class="upd-pop" role="dialog" aria-label="Update available" id="upd-pop">
+              <div class="upd-head">
+                <p class="upd-title">quokka 0.1.1 is out</p>
+                <span class="upd-sub">You’re on 0.1.0. Released 2 Dec 2026.</span>
+              </div>
+              <ul class="upd-notes">
+                <li>Check for Updates in the app menu</li>
+                <li>Fix: the Network detail keeps its scroll position after a resize</li>
+              </ul>
+              <div class="upd-actions">
+                <button type="button" class="btn btn--quiet">Later</button>
+                <button type="button" class="btn btn--primary">Install update</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" id="gear">
+            <svg aria-hidden="true" class="ico"><use href="#i-settings"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="rail" aria-label="Sections">
+        <button type="button" class="rail-item" aria-label="Devices and apps" title="Devices and apps" aria-current="page">
+          <svg aria-hidden="true" class="ico ico-lg"><use href="#i-tree"/></svg>
+        </button>
+        <button type="button" class="rail-item" aria-label="Connections" title="Connections">
+          <svg aria-hidden="true" class="ico ico-lg"><use href="#i-cable"/></svg>
+        </button>
+        <div class="rail-srv-wrap">
+          <button type="button" class="rail-item rail-srv" title="Server: listening" aria-label="Server: listening on 9089 and 9088">
+            <svg aria-hidden="true" class="ico ico-lg"><use href="#i-radio"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      <div class="panel" style="grid-template-columns: minmax(0, 1fr)">
+        <main class="work">
+          <div class="state">
+            <div class="empty">
+              <img class="empty-mark" src="../../public/app-icon.png" alt="">
+              <strong>No device or app yet</strong>
+              <p>Start an Android emulator or an iOS simulator, then open a debug build of an app that has the Flipper SDK. It connects automatically.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div id="pv-modal"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  const ext = (label) => `<button type="button" class="upd-link">${label}${icon("ext")}</button>`;
+  const NOTES = ["Check for Updates in the app menu", "Fix: the Network detail keeps its scroll position after a resize"];
+
+  // one entry per updater state: the chip, its popover, and the Settings > Updates row
+  const S = {
+    none: {},
+    checking: {},
+    current: {},
+    available: {
+      chip: `${icon("arrow-down")}Update 0.1.1`,
+      pop: `<div class="upd-head"><p class="upd-title">quokka 0.1.1 is out</p><span class="upd-sub">You’re on 0.1.0. Released 2 Dec 2026.</span></div>
+        <ul class="upd-notes">${NOTES.map((n) => `<li>${n}</li>`).join("")}</ul>
+        <div class="upd-actions"><button type="button" class="btn btn--quiet">Later</button><button type="button" class="btn btn--primary">Install update</button></div>`,
+    },
+    downloading: {
+      chip: `${icon("loader", "ico upd-spin")}Downloading 42%`,
+      pop: `<div class="upd-head"><p class="upd-title">Downloading 0.1.1</p><span class="upd-sub">Go on, keep working.</span></div>
+        <div class="upd-bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42"><i style="width: 42%"></i></div>
+        <div class="upd-row"><span>5.1 of 12.2 MB</span><span>42%</span></div>`,
+    },
+    installing: {
+      chip: `${icon("loader", "ico upd-spin")}Installing`,
+      pop: `<div class="upd-head"><p class="upd-title">Installing 0.1.1</p><span class="upd-sub">Downloaded, and the signature checks out.</span></div>
+        <div class="upd-bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i style="width: 100%"></i></div>`,
+    },
+    ready: {
+      chip: `${icon("refresh")}Restart to update`,
+      chipCls: "upd-chip--ready",
+      pop: `<div class="upd-head"><p class="upd-title">${icon("check", "ico ok")}0.1.1 is in</p><span class="upd-sub">Restart quokka to finish.</span></div>
+        <div class="upd-actions"><button type="button" class="btn btn--quiet">Later</button><button type="button" class="btn btn--primary">Restart now</button></div>`,
+    },
+    checkfail: {},
+    installfail: {
+      chip: `${icon("warn")}Update failed`,
+      chipCls: "upd-chip--error",
+      pop: `<div class="upd-head"><p class="upd-title">${icon("warn", "ico bad")}Couldn’t install 0.1.1</p><span class="upd-sub">0.1.0 is unchanged. Nothing was replaced.</span></div>
+        <p class="upd-err">signature verification failed</p>
+        <div class="upd-actions">${ext("Download from GitHub")}<button type="button" class="btn">Try again</button></div>`,
+    },
+  };
+
+  const SECTIONS = [["appearance", "Appearance", "type"], ["devices", "Devices", "phone"], ["connections", "Connections", "cable"], ["network", "Network", "network"], ["updates", "Updates", "arrow-down"]];
+
+  const spin = icon("loader", "ico upd-spin");
+  const again = (disabled) => `<button type="button" class="btn"${disabled ? " disabled" : ""}>${icon("refresh")}Check again</button>`;
+  // Settings > Updates: [pill class, pill icon, pill text, sub line, action, progress 0..1]
+  const HERO = {
+    none: ["", "", "Not checked yet", "Hit the button to take a look.", `<button type="button" class="btn">${icon("refresh")}Check for updates</button>`],
+    checking: ["busy", spin, "Checking", "Asking GitHub what’s new…", again(true)],
+    current: ["ok", icon("check"), "Up to date", "Nothing newer out there. Checked just now.", again(false)],
+    available: ["new", icon("arrow-down"), "0.1.1 is out", "Released 2 Dec 2026. Grab it whenever.", `<button type="button" class="btn btn--primary">${icon("arrow-down")}Install update</button>`],
+    downloading: ["busy", spin, "Downloading 0.1.1, 42%", "5.1 of 12.2 MB. Go on, keep working.", "", 0.42],
+    installing: ["busy", spin, "Installing 0.1.1", "Downloaded, and the signature checks out.", "", 1],
+    ready: ["ok", icon("check"), "0.1.1 is in", "Restart quokka to finish.", `<button type="button" class="btn btn--primary">${icon("refresh")}Restart now</button>`],
+    checkfail: ["bad", icon("warn"), "Couldn’t check for updates", "error sending request for url (https://github.com/jimmyfish/quokka/releases/latest/download/latest.json)", again(false)],
+    installfail: ["bad", icon("warn"), "Couldn’t install 0.1.1", "signature verification failed", `<button type="button" class="btn">Try again</button>`],
+    dev: ["dev", "", "dev build", "Branch v0.1.0. Updates are off here.", ext("Get the release")],
+  };
+
+  function updatesPane(state) {
+    const [cls, ic, pill, sub, action, prog] = HERO[state];
+    const dev = state === "dev";
+    return `<div class="set-pane"><h3>Updates</h3>
+      <div class="upd-hero" aria-live="polite">
+        <div class="about-sun" data-sun aria-hidden="true"><span class="rays"></span><span class="sand"></span><img src="../../public/app-icon.png" alt=""></div>
+        <div class="upd-hero-name">quokka <code>${dev ? "v0.1.0-3-g3de83da+" : "0.1.0"}</code></div>
+        <span class="upd-pill ${cls}">${ic}${pill}</span>
+        <p class="upd-hero-sub" title="${sub}">${sub}</p>
+        ${prog === undefined ? "" : `<i class="upd-hero-prog" style="--p: ${prog}"></i>`}
+        ${action ? `<div class="upd-hero-ctl">${action}</div>` : ""}
+      </div>
+      <div class="set-list">
+        <div class="set-item"${dev ? ' aria-disabled="true"' : ""}><div class="set-text"><label for="set-auto-update">Check automatically</label><span class="desc">${dev ? "Off in dev builds, so nothing overwrites this one" : "Look for a new version every time quokka wakes up"}</span></div><div class="set-ctl"><input id="set-auto-update" class="switch" type="checkbox" role="switch"${dev ? " disabled" : " checked"}></div></div>
+        <div class="set-item"><div class="set-text"><span class="set-label">Release notes</span><span class="desc">What’s new, version by version</span></div><div class="set-ctl">${ext("Open on GitHub")}</div></div>
+      </div></div>`;
+  }
+
+  function settingsDialog(state) {
+    return `<div class="backdrop"><div class="dialog wide st-dialog" role="dialog" aria-modal="true" aria-label="Settings">
+      <h3>Settings</h3>
+      <div class="vars settings"><ul>${SECTIONS.map(([k, label, ic]) => `<li><button type="button"${k === "updates" ? ' aria-current="true"' : ""}>${icon(ic)}${label}</button></li>`).join("")}</ul>
+      ${updatesPane(state)}</div>
+      <footer><button type="button" class="btn btn--primary" data-close>Done</button></footer>
+    </div></div>`;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  let screen = "strip";
+  let open = true;
+
+  function render() {
+    const state = $("pv-state").value;
+    const s = S[state] ?? {};
+    // "Check for Updates…": the popover when there is an update to act on, otherwise Settings on Updates
+    const menuPop = ["available", "downloading", "installing", "ready", "installfail"].includes(state);
+    const showSettings = screen === "settings" || (screen === "menu" && !menuPop);
+    const chip = $("upd-chip");
+    const hasChip = !!s.chip && state !== "dev";
+    $("upd").hidden = !hasChip;
+    if (hasChip) {
+      chip.innerHTML = s.chip;
+      chip.className = `upd-chip ${s.chipCls ?? ""}`.trim();
+      const popOpen = open && !showSettings;
+      chip.setAttribute("aria-expanded", String(popOpen));
+      $("upd-pop").innerHTML = s.pop;
+      $("upd-pop").hidden = !popOpen;
+    }
+    $("gear").setAttribute("aria-expanded", String(showSettings));
+    $("pv-modal").innerHTML = showSettings ? settingsDialog(state) : "";
+    const hint = {
+      strip: hasChip ? "The chip shows only while there is an update to act on. Click it to open or close its popover." : "No chip in this state: nothing to act on. Settings > Updates reports it.",
+      settings: "Settings > Updates reads the same state as the chip.",
+      menu: menuPop ? "Check for Updates… found something to act on, so it opens the chip’s popover." : state === "dev" ? "Dev builds never check. Check for Updates… opens Settings > Updates, which says so." : "Check for Updates… checks, then opens Settings > Updates with the result.",
+    }[screen];
+    $("pv-hint").textContent = hint;
+  }
+
+  $("pv-screen").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    screen = b.dataset.screen;
+    open = true;
+    for (const x of $("pv-screen").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+    render();
+  });
+  $("pv-state").addEventListener("change", () => { open = true; render(); });
+  $("upd-chip").addEventListener("click", () => { open = !open; render(); });
+  $("pv-app").addEventListener("click", (e) => {
+    const sun = e.target.closest("[data-sun]");
+    if (sun) {
+      sun.classList.remove("hop");
+      void sun.offsetWidth;
+      sun.classList.add("hop");
+      return;
+    }
+    if (e.target.closest("[data-close]") || e.target.classList.contains("backdrop")) {
+      screen = "strip";
+      for (const x of $("pv-screen").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.screen === "strip"));
+      render();
+    }
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+  });
+  // deep link: updates.html#settings/current/dark picks the screen, the state and the theme
+  const [hs, hst, ht] = location.hash.slice(1).split("/");
+  if (hs && $("pv-screen").querySelector(`[data-screen="${hs}"]`)) {
+    screen = hs;
+    for (const x of $("pv-screen").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.screen === hs));
+  }
+  if (hst && $("pv-state").querySelector(`option[value="${hst}"]`)) $("pv-state").value = hst;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.theme === document.documentElement.dataset.theme));
+  render();
+})();
+</script>
+</body>
+</html>

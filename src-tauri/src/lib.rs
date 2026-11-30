@@ -22,6 +22,7 @@ mod menu {
     pub const CLOSE_WINDOW: &str = "close_window";
     pub const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
     pub const FLIP_DETAIL: &str = "flip_detail";
+    pub const CHECK_UPDATES: &str = "check_updates";
 
     /// Our own About dialog and Settings, and the Edit items that make ⌘C/⌘V work.
     pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
@@ -32,6 +33,7 @@ mod menu {
             true,
             &[
                 &MenuItem::with_id(app, ABOUT, format!("About {}", pkg.name), true, None::<&str>)?,
+                &MenuItem::with_id(app, CHECK_UPDATES, "Check for Updates…", true, None::<&str>)?,
                 &PredefinedMenuItem::separator(app)?,
                 &MenuItem::with_id(app, SETTINGS, "Settings…", true, Some("CmdOrCtrl+,"))?,
                 &PredefinedMenuItem::separator(app)?,
@@ -82,6 +84,9 @@ mod menu {
             ABOUT => {
                 let _ = app.emit("menu:about", ());
             }
+            CHECK_UPDATES => {
+                let _ = app.emit("menu:check-updates", ());
+            }
             TOGGLE_SIDEBAR => {
                 let _ = app.emit("menu:toggle-sidebar", ());
             }
@@ -108,6 +113,8 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(settings::SettingsState::default())
         .setup(|app| {
             paths::config_dir()?;

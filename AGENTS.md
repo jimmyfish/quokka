@@ -19,6 +19,20 @@ This repo has a graphify knowledge graph in `graphify-out/`. Read it before you 
 5. If `graphify-out/graph.json` is missing, run `/graphify .` to build it before relying on the graph.
 
 
+## UI changes: ALWAYS a Hallmark preview first
+
+**This rule has no exceptions.** Before you change anything the user sees, make a Hallmark preview of it and get it approved. "Anything the user sees" means a new screen, dialog, popover, chip, pane, settings section or menu-driven view, a new state of an existing one, and any change to layout, copy, colour, spacing or type.
+
+1. Build the preview first, with the `hallmark` skill, in `.hallmark/preview/<area>.html` and `<area>.css`. Link the real stylesheets from `src/` so the preview shows the actual tokens and shared kit. Show every state the UI has: empty, loading, error, success, disabled, and each step of a flow. Show it in light and dark.
+2. Run sloplint on it and fix every FAIL.
+3. Show the preview to the user and wait for an explicit approval. Do not write or edit any `.tsx` or `.css` under `src/` for that UI before the approval.
+4. Port the approved preview into the components. Its rules go into the matching component's CSS file (see Styles below). The preview stays in `.hallmark/preview/` as the record of what was approved.
+5. If the shipped UI has to differ from the approved preview, update the preview and get it approved again. Never let the two drift apart.
+
+Copying a UI from a sibling app (voidHTTP, ypacapy) is not an exception. Its preview was approved for that app, not for quokka. Make a quokka preview first.
+
+The only changes that skip a preview are those with no visible effect: logic, state, data, types, Rust code and refactors that leave the rendered UI pixel-identical. If you are unsure whether a change is visible, treat it as visible.
+
 ## Styles: one CSS file per component
 
 - A component's own rules live next to it: `src/components/Foo.css` for `Foo.tsx`, `src/App.css` for `App.tsx`. `src/styles.css` holds only tokens, base and the shared kit (`.btn`, `.field`, `.menu`, `.dialog`, `.ico`, tabs, code editor: classes used by more than one component).
