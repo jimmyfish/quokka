@@ -11,7 +11,7 @@ import { systemFonts } from "../lib/fonts";
 import { BUILTIN, DEFAULT_SCHEME, FAMILIES, SCHEMES, schemeSwatch, type BuiltinId } from "../lib/themes";
 import { HISTORY_SIZES } from "../lib/history";
 import type { Settings } from "../types";
-import { Cable, ChevronDown, CircleArrowDown, CircleCheck, CircleDot, Copy, Download, ExternalLink, FolderOpen, Github, LoaderCircle, Network, RefreshCw, ShieldCheck, Smartphone, TriangleAlert, Type, X, ico } from "./Icon";
+import { Cable, ChevronDown, CircleArrowDown, CircleCheck, CircleDot, Copy, Download, ExternalLink, FolderOpen, Github, LoaderCircle, Network, RefreshCw, Settings2, ShieldCheck, Smartphone, TriangleAlert, Type, X, ico } from "./Icon";
 
 function useEsc(close: () => void) {
   useEffect(() => {
@@ -462,8 +462,21 @@ function SettingsDialog({ open, close }: { open: { section?: SettingsSection }; 
   ];
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="dialog wide st-dialog" role="dialog" aria-modal="true" aria-label="Settings">
-        <h3>Settings</h3>
+      <div className="dialog wide st-dialog" role="dialog" aria-modal="true" aria-labelledby="st-title" aria-describedby="st-sub">
+        <div className="st-head">
+          <span className="st-tile">
+            <Settings2 {...ico} />
+          </span>
+          <div className="st-title">
+            <h3 id="st-title">Settings</h3>
+            <p className="st-sub" id="st-sub">
+              Changes apply as you make them
+            </p>
+          </div>
+          <button type="button" className="icon-btn st-close" aria-label="Close" title="Close  Esc" onClick={close}>
+            <X {...ico} />
+          </button>
+        </div>
         <div className="vars settings">
           <ul>
             {items.map(([k, label, icon]) => (
@@ -477,11 +490,6 @@ function SettingsDialog({ open, close }: { open: { section?: SettingsSection }; 
           </ul>
           {section === "devices" ? <DevicesPane /> : section === "connections" ? <ConnectionsPane /> : section === "network" ? <NetworkPrefsPane /> : section === "updates" ? <UpdatesPane /> : <AppearancePane />}
         </div>
-        <footer>
-          <button type="button" className="btn btn--primary" onClick={close}>
-            Done
-          </button>
-        </footer>
       </div>
     </div>
   );

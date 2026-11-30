@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of quokka's Settings dialog with voidHTTP's header: a tinted gear tile, the title and one line of help, and a close button in place of Done.">
+<title>quokka · settings preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/Modals.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-type" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1"/><path d="M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9"/><path d="M21 21v-2h-4"/><path d="M3 5h4V3"/><path d="M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3"/></symbol>
+  <symbol id="i-network" viewBox="0 0 24 24"><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <div class="seg" role="group" aria-label="Header" id="pv-head">
+      <button type="button" aria-pressed="true" data-head="new">New header</button>
+      <button type="button" aria-pressed="false" data-head="old">Current (Done)</button>
+    </div>
+    <label for="pv-section">Section</label>
+    <select class="field" id="pv-section">
+      <option value="appearance">Appearance</option>
+      <option value="devices">Devices</option>
+      <option value="connections">Connections</option>
+      <option value="confirm">Connections, confirm reset</option>
+      <option value="network">Network</option>
+      <option value="updates">Updates</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint">Every change applies at once, so Done goes. Close with the X, Escape or a click outside.</p>
+  </div>
+
+  <div class="pv-stage" id="pv-modal">
+    <noscript><p class="st-hint">The preview draws the dialog with a script. Turn scripting on to see it.</p></noscript>
+  </div>
+</div>
+
+<script>
+(() => {
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  const SECTIONS = [["appearance", "Appearance", "type"], ["devices", "Devices", "phone"], ["connections", "Connections", "cable"], ["network", "Network", "network"], ["updates", "Updates", "arrow-down"]];
+  const item = (label, desc, ctl, id) => `<div class="set-item"><div class="set-text">${id ? `<label for="${id}">${label}</label>` : `<span class="set-label">${label}</span>`}${desc ? `<span class="desc">${desc}</span>` : ""}</div><div class="set-ctl">${ctl}</div></div>`;
+  const scheme = (id, label, bg, dots, name) => item(label, "", `<span class="scheme-dots" aria-hidden="true" style="background:${bg}">${dots.map((c) => `<i style="background:${c}"></i>`).join("")}</span><select id="${id}" class="field set-scheme"><option>${name}</option></select>`, id);
+  const font = (id, label, desc, ph, size) => item(label, desc, `<input id="${id}" class="field set-font" placeholder="${ph}"><select class="field set-size" aria-label="${label} size"><option>${size}</option></select>`, id);
+  const sw = (id, on) => `<input id="${id}" class="switch" type="checkbox" role="switch"${on ? " checked" : ""}>`;
+
+  const PANES = {
+    appearance: `<div class="set-pane"><h3>Appearance</h3><div class="set-list">
+      ${item("Theme", "", `<div class="seg seg--lg" role="group" aria-label="Theme"><button type="button" aria-pressed="true">Auto</button><button type="button" aria-pressed="false">Light</button><button type="button" aria-pressed="false">Dark</button></div>`)}
+      ${scheme("set-scheme-light", "Light theme", "#ffffff", ["#2e67e5", "#0f9d58", "#d97706"], "quokka Light")}
+      ${scheme("set-scheme-dark", "Dark theme", "#161b25", ["#6f9bff", "#34d399", "#fbbf24"], "quokka Dark")}
+      ${font("set-ui-font", "Interface font", "Menus, the sidebar, dialogs", "System default", 14)}
+      ${font("set-table-font", "Table font", "Logs, requests, database rows", "System monospace", 13)}
+      ${font("set-code-font", "Code font", "Bodies, JSON, SQL, mocks", "System monospace", 13)}
+      <div class="set-sample" aria-label="Sample"><span class="set-sample-ui">Network <span class="muted">quokka sample on Pixel 8</span></span>
+        <code class="set-sample-table">12:40:37 <span class="m-get">GET</span> <span class="st-2">200</span> /todos/1</code>
+        <code><span class="j-key">"title"</span><span class="j-punct">: </span><span class="j-str">"delectus aut autem"</span></code></div>
+      </div><button type="button" class="link set-reset">Reset to defaults</button></div>`,
+    devices: `<div class="set-pane"><h3>Devices</h3><div class="set-list">
+      ${item("Android", "Emulators and phones through adb", sw("set-android", true), "set-android")}
+      ${item("iOS simulators", "Through Xcode’s simctl", sw("set-ios", false), "set-ios")}
+      ${item("adb", "Leave empty to find it automatically", `<input id="set-adb" class="field set-path" placeholder="/opt/homebrew/bin/adb" spellcheck="false">`, "set-adb")}
+      </div></div>`,
+    connections: (confirm) => `<div class="set-pane"><h3>Connections</h3><div class="set-list">
+      ${item("Certificate exchange port", "The Flipper SDK connects here first", `<input id="set-port-in" class="field set-port" value="9089">`, "set-port-in")}
+      ${item("Secure port", "Mutual TLS, after the exchange", `<input id="set-port-sec" class="field set-port" value="9088">`, "set-port-sec")}
+      </div><p class="st-hint">Apps use 9089 and 9088 unless they set FLIPPER_ALT_INSECURE_PORT and FLIPPER_ALT_SECURE_PORT.</p>
+      <div class="set-list">
+      ${item("Certificate authority", "Signs each app’s certificate; kept on this Mac only", `<button type="button" class="btn">${icon("folder")}Show in Finder</button>`)}
+      ${confirm
+        ? item("Make a new one", "Every app’s certificate stops working; each redoes the exchange after two failed connections", `<button type="button" class="btn btn--quiet">Keep it</button><button type="button" class="btn btn--danger">Make a new one</button>`)
+        : item("Make a new one", "Apps redo the exchange automatically", `<button type="button" class="btn">${icon("shield")}New authority…</button>`)}
+      </div></div>`,
+    network: `<div class="set-pane"><h3>Network</h3><div class="set-list">
+      ${item("Response history", "Responses kept per app, on disk and across restarts", `<select id="set-history" class="field set-history"><option>1,000</option></select>`, "set-history")}
+      </div><p class="st-hint">A smaller size drops the oldest saved responses. Each one keeps its bodies, so a large history can take a lot of disk and memory.</p></div>`,
+    updates: `<div class="set-pane"><h3>Updates</h3>
+      <div class="upd-hero" aria-live="polite">
+        <div class="about-sun" aria-hidden="true"><span class="rays"></span><span class="sand"></span><img src="../../public/app-icon.png" alt=""></div>
+        <div class="upd-hero-name">quokka <code>0.1.0</code></div>
+        <span class="upd-pill ok">${icon("check")}Up to date</span>
+        <p class="upd-hero-sub">Nothing newer out there. Checked just now.</p>
+        <div class="upd-hero-ctl"><button type="button" class="btn">${icon("refresh")}Check again</button></div>
+      </div>
+      <div class="set-list">
+        ${item("Check automatically", "Look for a new version every time quokka wakes up", sw("set-auto-update", true), "set-auto-update")}
+        ${item("Release notes", "What’s new, version by version", `<button type="button" class="upd-link">Open on GitHub${icon("ext")}</button>`)}
+      </div></div>`,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  let head = "new";
+
+  function render() {
+    const sel = $("pv-section").value;
+    const section = sel === "confirm" ? "connections" : sel;
+    const pane = section === "connections" ? PANES.connections(sel === "confirm") : PANES[section];
+    const nav = `<ul>${SECTIONS.map(([k, label, ic]) => `<li><button type="button" data-section="${k}"${k === section ? ' aria-current="true"' : ""}>${icon(ic)}${label}</button></li>`).join("")}</ul>`;
+    const top = head === "new"
+      ? `<div class="st-head">
+          <span class="st-tile">${icon("settings")}</span>
+          <div class="st-title"><h3 id="st-t">Settings</h3><p class="st-sub" id="st-s">Changes apply as you make them</p></div>
+          <button type="button" class="icon-btn st-close" aria-label="Close" title="Close  Esc" data-close>${icon("x")}</button>
+        </div>`
+      : `<h3>Settings</h3>`;
+    const foot = head === "new" ? "" : `<footer><button type="button" class="btn btn--primary" data-close>Done</button></footer>`;
+    const labels = head === "new" ? 'aria-labelledby="st-t" aria-describedby="st-s"' : 'aria-label="Settings"';
+    $("pv-modal").innerHTML = `<div class="backdrop"><div class="dialog wide st-dialog" role="dialog" aria-modal="true" ${labels}>
+      ${top}<div class="vars settings">${nav}${pane}</div>${foot}</div></div>`;
+  }
+
+  const press = (group, b) => { for (const x of group.querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b)); };
+  $("pv-head").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    head = b.dataset.head;
+    press($("pv-head"), b);
+    render();
+  });
+  $("pv-section").addEventListener("change", render);
+  $("pv-modal").addEventListener("click", (e) => {
+    const s = e.target.closest("[data-section]");
+    if (s) { $("pv-section").value = s.dataset.section; render(); return; }
+    if (e.target.closest(".btn--quiet")) { $("pv-section").value = "connections"; render(); return; }
+    if (e.target.closest(".set-ctl .btn") && $("pv-section").value === "connections" && e.target.closest(".btn").textContent.includes("New authority")) { $("pv-section").value = "confirm"; render(); }
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+  });
+  // deep link: settings.html#updates/dark/old picks the section, the theme and the header
+  const [hs, ht, hh] = location.hash.slice(1).split("/");
+  if (hs && $("pv-section").querySelector(`option[value="${hs}"]`)) $("pv-section").value = hs;
+  if (hh === "old") { head = "old"; press($("pv-head"), $("pv-head").querySelector('[data-head="old"]')); }
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  render();
+})();
+</script>
+</body>
+</html>
