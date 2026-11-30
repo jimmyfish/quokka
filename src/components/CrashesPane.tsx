@@ -16,7 +16,7 @@ export function CrashesPane({ serial }: { serial: string }) {
       <div className="state">
         <div className="empty">
           <strong>No crashes</strong>
-          <p>A crash on this device shows up here while quokka is open: Android's from logcat, and those an app's Crash Reporter plugin sends.</p>
+          <p>A crash on this device shows up here while quokka is open. Android crashes come from logcat. Others come from the app's Crash Reporter plugin.</p>
         </div>
       </div>
     );

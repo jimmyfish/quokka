@@ -22,15 +22,19 @@ export type Column<T> = {
   cellClass?: (r: T) => string;
   title?: (r: T) => string | undefined;
   cell: (r: T) => React.ReactNode;
+  /** the value rows sort by when the header is clicked; no `sort`, no sorting on this column */
+  sort?: (r: T) => string | number | undefined;
 };
 
-type Saved = { order: string[]; hidden: string[]; widths: Record<string, number> };
+export type Sort = { id: string; desc: boolean };
+type Saved = { order: string[]; hidden: string[]; widths: Record<string, number>; sort?: Sort | null };
 
 /** .vrow / .vhead: 16px padding each side, 12px between cells (styles.css) */
 const PAD = 32;
 const GAP = 12;
 const MIN_W = 36;
 const HINT = "Drag to move, drag the edge to resize, right-click to show or hide columns";
+const SORT_HINT = "Click to sort. " + HINT;
 
 const load = (key: string): Saved | null => {
   try {
@@ -55,16 +59,33 @@ function merge<T>(defs: Column<T>[], s: Saved | null): Saved {
   const order = (s?.order ?? []).filter((id) => ids.includes(id));
   for (const id of ids) if (!order.includes(id)) order.push(id);
   const hidden = (s?.hidden ?? []).filter((id) => ids.includes(id) && !defs.find((d) => d.id === id)?.required);
-  return { order, hidden, widths: s?.widths ?? {} };
+  const sort = s?.sort && defs.find((d) => d.id === s.sort!.id)?.sort ? { id: s.sort.id, desc: !!s.sort.desc } : null;
+  return { order, hidden, widths: s?.widths ?? {}, sort };
+}
+
+/** Rows ordered by one column's `sort` value; empty values go last either way, ties keep their order. */
+function sortBy<T>(rows: T[], key: (r: T) => string | number | undefined, desc: boolean): T[] {
+  const dir = desc ? -1 : 1;
+  return rows
+    .map((r) => ({ r, k: key(r) }))
+    .sort((a, b) => {
+      const ea = a.k == null || a.k === "";
+      const eb = b.k == null || b.k === "";
+      if (ea || eb) return ea === eb ? 0 : ea ? 1 : -1;
+      const c = typeof a.k === "number" && typeof b.k === "number" ? a.k - b.k : String(a.k).localeCompare(String(b.k), undefined, { numeric: true, sensitivity: "base" });
+      return c * dir;
+    })
+    .map((x) => x.r);
 }
 
 /**
  * Columns for a VirtualList table the user arranges: drag a header to move it, drag its right edge to resize it
- * (double-click the edge for the default width; the `grow` column takes what is left), right-click the header row to show or hide columns. The layout
- * is kept per `key` in this browser only (localStorage `cols:<key>`).
+ * (double-click the edge for the default width; the `grow` column takes what is left), right-click the header row to show or hide columns,
+ * click a header with a `sort` to sort by it (ascending, descending, then back to the list's own order). The layout and sort
+ * are kept per `key` in this browser only (localStorage `cols:<key>`).
  *
- * Returns the `header` row, `cells(r)` for the inside of each row, and the `minWidth` the list needs before it
- * scrolls sideways.
+ * Returns the `header` row, `cells(r)` for the inside of each row, the `minWidth` the list needs before it
+ * scrolls sideways, the current `sort` (null: the list's own order) and `sorted(rows)` to apply it.
  */
 export function useColumns<T>(key: string, defs: Column<T>[], { height, headClass, minGrow = 240 }: { height: number; /** extra class on the header row, e.g. the one the rows carry */ headClass?: string; minGrow?: number }) {
   const [state, setState] = useState<Saved>(() => merge(defs, load(key)));
@@ -148,7 +169,12 @@ export function useColumns<T>(key: string, defs: Column<T>[], { height, headClas
       window.removeEventListener("mouseup", up);
       document.body.classList.remove("col-moving");
       setDrag(null);
-      if (to == null) return;
+      if (to == null) {
+        // a click, not a drag: ascending, descending, then off
+        if (c.sort)
+          setState((s) => ({ ...s, sort: s.sort?.id !== c.id ? { id: c.id, desc: false } : s.sort.desc ? null : { id: c.id, desc: true } }));
+        return;
+      }
       const at = to;
       setState((s) => {
         const vis = s.order.filter((id) => !s.hidden.includes(id));
@@ -193,9 +219,24 @@ export function useColumns<T>(key: string, defs: Column<T>[], { height, headClas
         ]
           .filter(Boolean)
           .join(" ");
+        const on = state.sort?.id === c.id ? state.sort : null;
         return (
-          <span key={c.id} data-col={c.id} className={cls} style={styleOf(c)} title={HINT} onMouseDown={(e) => startMove(e, c)}>
+          <span
+            key={c.id}
+            data-col={c.id}
+            className={`${cls}${c.sort ? " col-sortable" : ""}${on ? " col-sorted" : ""}`}
+            style={styleOf(c)}
+            title={c.sort ? SORT_HINT : HINT}
+            aria-sort={on ? (on.desc ? "descending" : "ascending") : undefined}
+            onMouseDown={(e) => startMove(e, c)}
+          >
             {c.label}
+            {c.sort && (
+              <span className="col-arrow" aria-hidden>
+                <b className={on && !on.desc ? "on" : ""}>↑</b>
+                <b className={on?.desc ? "on" : ""}>↓</b>
+              </span>
+            )}
             {!c.grow && <i className={`col-grip${resizing === c.id ? " on" : ""}`} onMouseDown={(e) => startResize(e, c)} onDoubleClick={(e) => resetWidth(e, c)} />}
           </span>
         );
@@ -235,5 +276,9 @@ export function useColumns<T>(key: string, defs: Column<T>[], { height, headClas
       </span>
     ));
 
-  return { header, cells, minWidth };
+  const sort = state.sort ?? null;
+  const key_ = sort ? byId.get(sort.id)?.sort : undefined;
+  const sorted = useCallback((rows: T[]) => (sort && key_ ? sortBy(rows, key_, sort.desc) : rows), [sort?.id, sort?.desc, key_]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return { header, cells, minWidth, sort, sorted };
 }

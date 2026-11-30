@@ -12,7 +12,7 @@ import { JsonView } from "./JsonView";
 import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
 import { CompareWith, HistoryView, sameEndpoint } from "./HistoryView";
 import { MocksView } from "./MocksView";
-import { Eraser, FlaskConical, Search, Terminal, X, ico } from "./Icon";
+import { Eraser, FlaskConical, PanelBottom, PanelRight, Search, Terminal, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
 import { useColumns, type Column } from "./useColumns";
 
@@ -20,10 +20,10 @@ const ROW = 26;
 
 /** The request table's columns: moved, resized and hidden by the user, kept under `cols:net` (useColumns). */
 const COLUMNS: Column<NetRequest>[] = [
-  { id: "time", label: "Time", name: "Started", width: 84, className: "nt-time", cell: (r) => new Date(r.requestTime).toLocaleTimeString() },
-  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, cell: (r) => r.method },
-  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), cell: (r) => r.status ?? "…" },
-  { id: "domain", label: "Domain", width: 200, className: "nt-domain", title: (r) => r.domain, cell: (r) => r.domain },
+  { id: "time", label: "Time", name: "Started", width: 84, className: "nt-time", sort: (r) => r.requestTime, cell: (r) => new Date(r.requestTime).toLocaleTimeString() },
+  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, sort: (r) => r.method, cell: (r) => r.method },
+  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), sort: (r) => r.status, cell: (r) => r.status ?? "…" },
+  { id: "domain", label: "Domain", width: 200, className: "nt-domain", title: (r) => r.domain, sort: (r) => r.domain, cell: (r) => r.domain },
   {
     id: "path",
     label: "Path",
@@ -32,6 +32,7 @@ const COLUMNS: Column<NetRequest>[] = [
     required: true,
     className: "nt-path",
     title: (r) => r.url,
+    sort: (r) => urlPath(r.url),
     cell: (r) => (
       <>
         {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
@@ -39,8 +40,8 @@ const COLUMNS: Column<NetRequest>[] = [
       </>
     ),
   },
-  { id: "size", label: "Size", width: 72, className: "nt-size", cell: (r) => (r.status != null ? formatBytes(bodySize(r.responseData)) : "") },
-  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", cell: (r) => (r.responseTime ? `${r.responseTime - r.requestTime} ms` : "") },
+  { id: "size", label: "Size", width: 72, className: "nt-size", sort: (r) => (r.status != null ? bodySize(r.responseData) : undefined), cell: (r) => (r.status != null ? formatBytes(bodySize(r.responseData)) : "") },
+  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", sort: (r) => (r.responseTime ? r.responseTime - r.requestTime : undefined), cell: (r) => (r.responseTime ? `${r.responseTime - r.requestTime} ms` : "") },
 ];
 
 type View = "live" | "history" | "mocks";
@@ -162,15 +163,15 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
   const [follow, setFollow] = useState(true);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Mock | null>(null);
-  const { split, handle } = useSplit("net", 0.55);
-  const { header, cells, minWidth } = useColumns("net", COLUMNS, { height: ROW + 4, headClass: "nt-row" });
+  const { split, handle } = useSplit("net", 0.55, true);
+  const bottom = useStore((s) => !!s.settings.detailBottom);
+  const { header, cells, minWidth, sort, sorted } = useColumns("net", COLUMNS, { height: ROW + 4, headClass: "nt-row" });
   const all = clientData(client.id).net.list;
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    if (!t) return all.slice();
-    return all.filter((r) => r.url.toLowerCase().includes(t) || r.method.toLowerCase() === t || String(r.status ?? "").startsWith(t));
+    return sorted(!t ? all.slice() : all.filter((r) => r.url.toLowerCase().includes(t) || r.method.toLowerCase() === t || String(r.status ?? "").startsWith(t)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, q, all]);
+  }, [v, q, all, sorted]);
   const picked = pickedId ? clientData(client.id).net.byId.get(pickedId) : undefined;
   const mock = (r: Parameters<typeof draftFrom>[0]) =>
     void draftFrom(r).then((m) => {
@@ -218,6 +219,16 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
             </span>
           </>
         )}
+        {view !== "mocks" && (
+          <div className="seg net-flip" role="group" aria-label="Detail position  ⇧⌘L">
+            <button type="button" title="Detail at bottom  ⇧⌘L" aria-label="Detail at bottom" aria-pressed={bottom} onClick={() => void useStore.getState().setSettings({ detailBottom: true })}>
+              <PanelBottom {...ico} />
+            </button>
+            <button type="button" title="Detail at right  ⇧⌘L" aria-label="Detail at right" aria-pressed={!bottom} onClick={() => void useStore.getState().setSettings({ detailBottom: false })}>
+              <PanelRight {...ico} />
+            </button>
+          </div>
+        )}
       </div>
       {view === "history" ? (
         <HistoryView client={client} q={q} onMock={mock} />
@@ -236,7 +247,7 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
             count={rows.length}
             rowHeight={ROW}
             minWidth={minWidth}
-            follow={follow && !picked}
+            follow={follow && !picked && !sort}
             onFollowChange={(b) => b !== follow && setFollow(b)}
             header={header}
             render={(i) => {

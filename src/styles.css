@@ -97,7 +97,14 @@ code { font: var(--text-code) var(--font-mono); }
 }
 .subtab:hover { color: var(--color-ink); }
 .subtab[aria-pressed="true"] { color: var(--color-link); border-bottom-color: var(--color-accent); font-weight: 600; }
-.subtab .n { margin-left: var(--space-2xs); color: var(--color-muted); font: 600 var(--text-sm) var(--font-mono); font-variant-numeric: tabular-nums; }
+.subtab .n {
+  display: inline-block; margin-left: var(--space-2xs); padding: 1px 7px; border-radius: var(--radius-pill);
+  background: var(--color-rule); color: var(--color-ink-2); font: 600 var(--text-xs)/1.5 var(--font-mono); font-variant-numeric: tabular-nums;
+}
+.subtab[aria-pressed="true"] .n { background: var(--color-accent-soft); color: var(--color-link); }
+/* Status badge (Response tab): tinted by status class. Same specificity bump beats the two rules above. */
+.subtab .n:is(.st-2, .st-3, .st-4, .st-5) { color: var(--st); background: color-mix(in srgb, var(--st) 14%, transparent); }
+.subtab .n.st-2 { --st: var(--st-2); } .subtab .n.st-3 { --st: var(--st-3); } .subtab .n.st-4 { --st: var(--st-4); } .subtab .n.st-5 { --st: var(--st-5); }
 .subtabs .push { margin-left: auto; }
 
 /* states */
@@ -177,7 +184,7 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 .split-handle { position: relative; cursor: col-resize; background: var(--color-rule); }
 .split-handle::after { content: ""; position: absolute; inset: 0 -3px; }
 .split-handle:hover, .split-handle.on { background: var(--color-accent); }
-/* the detail below the list (Settings: detailBottom, ⇧⌘L): one column, the handle drags up and down */
+/* the detail below the list (Network only: detailBottom, ⇧⌘L): one column, the handle drags up and down */
 .split--rows > .split-handle { cursor: row-resize; }
 .split--rows > .split-handle::after { inset: -3px 0; }
 .detail { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--color-paper); }

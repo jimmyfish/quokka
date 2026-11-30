@@ -27,6 +27,8 @@ interface State {
 
   init(): Promise<void>;
   setSettings(patch: Partial<Settings>): Promise<void>;
+  /** ⇧⌘L: flip the Network detail between right and bottom; does nothing while another pane is shown. */
+  flipNetDetail(): void;
   select(sel: Selection): void;
   openModal(m: Modal): void;
   flash(msg: string): void;
@@ -133,7 +135,7 @@ export const useStore = create<State>((set, get) => ({
     void listen("menu:settings", () => get().openModal({ kind: "settings" }));
     void listen("menu:about", () => get().openModal({ kind: "about" }));
     void listen("menu:toggle-sidebar", () => void get().setSettings({ sidebarHidden: !get().settings.sidebarHidden }));
-    void listen("menu:flip-detail", () => void get().setSettings({ detailBottom: !get().settings.detailBottom }));
+    void listen("menu:flip-detail", () => get().flipNetDetail());
     // the server starts after the window: catch its status if the event came first
     window.setTimeout(() => void api.serverStatus().then((status) => set({ status })).catch(() => {}), 1500);
 
@@ -155,6 +157,11 @@ export const useStore = create<State>((set, get) => ({
     });
   },
 
+  flipNetDetail() {
+    const sel = get().selection;
+    if (sel?.kind !== "client" || pluginMeta(sel.plugin).pane !== "network") return;
+    void get().setSettings({ detailBottom: !get().settings.detailBottom });
+  },
   async setSettings(patch) {
     const settings = { ...get().settings, ...patch };
     set({ settings });

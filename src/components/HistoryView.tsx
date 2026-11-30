@@ -17,9 +17,9 @@ const ROW = 26;
 
 /** The saved-history table's columns: moved, resized and hidden by the user, kept under `cols:hist` (useColumns). */
 const COLUMNS: Column<HistoryEntry>[] = [
-  { id: "when", label: "Time", name: "Saved at", width: 132, className: "hi-when", cell: (r) => when(r.at) },
-  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, cell: (r) => r.method },
-  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), cell: (r) => r.status },
+  { id: "when", label: "Time", name: "Saved at", width: 132, className: "hi-when", sort: (r) => r.at, cell: (r) => when(r.at) },
+  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, sort: (r) => r.method, cell: (r) => r.method },
+  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), sort: (r) => r.status, cell: (r) => r.status },
   {
     id: "url",
     label: "URL",
@@ -28,6 +28,7 @@ const COLUMNS: Column<HistoryEntry>[] = [
     required: true,
     className: "hi-url",
     title: (r) => r.url,
+    sort: (r) => r.url,
     cell: (r) => (
       <>
         {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
@@ -35,8 +36,8 @@ const COLUMNS: Column<HistoryEntry>[] = [
       </>
     ),
   },
-  { id: "size", label: "Size", width: 72, className: "nt-size", cell: (r) => formatBytes(bodySize(r.responseData)) },
-  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", cell: (r) => (r.ms != null ? `${r.ms} ms` : "") },
+  { id: "size", label: "Size", width: 72, className: "nt-size", sort: (r) => bodySize(r.responseData), cell: (r) => formatBytes(bodySize(r.responseData)) },
+  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", sort: (r) => r.ms, cell: (r) => (r.ms != null ? `${r.ms} ms` : "") },
 ];
 
 function when(at: number) {
@@ -150,7 +151,7 @@ function Compare({ older, newer }: { older: HistoryEntry; newer: HistoryEntry })
       <p className="nt-statusline">
         <span className={statusClass(older.status)}>{older.status}</span>
         {older.status === newer.status ? (
-          <span className="muted">same</span>
+          <span className="muted">Same</span>
         ) : (
           <>
             <span className="muted">→</span>
@@ -275,8 +276,8 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
   const key = appKey(client);
   const v = useVersion(`hist:${key}`);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const { split, handle } = useSplit("hist", 0.5);
-  const { header, cells, minWidth } = useColumns("hist", COLUMNS, { height: ROW + 4, headClass: "nt-row", minGrow: 300 });
+  const { split, handle } = useSplit("hist", 0.5, true);
+  const { header, cells, minWidth, sorted } = useColumns("hist", COLUMNS, { height: ROW + 4, headClass: "nt-row", minGrow: 300 });
   useEffect(() => {
     void loadHistory(key);
   }, [key]);
@@ -284,10 +285,9 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
   const rows = useMemo(() => {
     const list = (all ?? []).slice().reverse();
     const t = q.trim().toLowerCase();
-    if (!t) return list;
-    return list.filter((r) => r.url.toLowerCase().includes(t) || r.method.toLowerCase() === t || String(r.status).startsWith(t));
+    return sorted(!t ? list : list.filter((r) => r.url.toLowerCase().includes(t) || r.method.toLowerCase() === t || String(r.status).startsWith(t)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, q, all]);
+  }, [v, q, all, sorted]);
   const picked = pickedId ? all?.find((e) => e.id === pickedId) : undefined;
 
   if (!all)

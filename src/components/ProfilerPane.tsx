@@ -260,7 +260,7 @@ async function exportPoints(points: Point[], meta: ProfileMeta, cores: number | 
   if (!path) return;
   try {
     await api.writeTextFile(path, /\.json$/i.test(path) ? recordingJson(points, meta, cores) : recordingCsv(points));
-    useStore.getState().flash("Profile exported");
+    useStore.getState().flash("Recording exported");
   } catch (e) {
     useStore.getState().flash(errText(e));
   }

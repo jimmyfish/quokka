@@ -247,7 +247,7 @@ export function MocksView({ client, draft, onDraftUsed }: { client: ClientInfo; 
             <div className="state">
               <div className="empty">
                 <strong>Mocked responses</strong>
-                <p>The app gets a mocked response in place of the server’s, so you see how it handles an error, an empty list or a field it never saw. A request it served shows a Mock tag.</p>
+                <p>The app gets a mocked response in place of the server’s, so you see how it handles an error, an empty list or a field it never saw. A request the mock answered shows a Mock tag.</p>
               </div>
             </div>
           )}

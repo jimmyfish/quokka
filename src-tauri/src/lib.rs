@@ -65,7 +65,7 @@ mod menu {
             true,
             &[
                 &MenuItem::with_id(app, TOGGLE_SIDEBAR, "Toggle Sidebar", true, Some("CmdOrCtrl+Backslash"))?,
-                &MenuItem::with_id(app, FLIP_DETAIL, "Toggle Detail at Bottom", true, Some("CmdOrCtrl+Shift+L"))?,
+                &MenuItem::with_id(app, FLIP_DETAIL, "Network Detail at Bottom", true, Some("CmdOrCtrl+Shift+L"))?,
                 &PredefinedMenuItem::separator(app)?,
                 &PredefinedMenuItem::fullscreen(app, None)?,
             ],
@@ -140,6 +140,8 @@ pub fn run() {
             commands::client_send,
             commands::screenshot,
             commands::clear_device_logs,
+            commands::debug_overlays,
+            commands::set_debug_overlay,
             commands::reset_certificates,
             appdata::history_append,
             appdata::history_load,

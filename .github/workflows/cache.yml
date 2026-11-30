@@ -1,0 +1,80 @@
+# Warms the Rust and Bun caches on main so release.yml (which runs on tag refs) can restore them.
+# Caches saved on the default branch are readable from every ref; caches saved on a tag are not.
+name: cache
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src-tauri/Cargo.toml
+      - src-tauri/Cargo.lock
+      - package.json
+      - bun.lock
+      - .github/workflows/cache.yml
+  schedule:
+    # GitHub evicts caches unused for 7 days; touch them weekly.
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: cache-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-aarch64
+            platform: macos-latest
+            target: aarch64-apple-darwin
+          - name: macos-x64
+            platform: macos-latest
+            target: x86_64-apple-darwin
+          - name: linux-x64
+            platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - name: linux-aarch64
+            platform: ubuntu-22.04-arm
+            target: aarch64-unknown-linux-gnu
+          - name: windows-x64
+            platform: windows-latest
+            target: x86_64-pc-windows-msvc
+          - name: windows-aarch64
+            platform: windows-latest
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf build-essential
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-${{ runner.arch }}-
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          # Same key as release.yml, so the release job restores what this job saves.
+          shared-key: ${{ matrix.target }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - run: bun install --frozen-lockfile
+
+      # Same compile as the release build (same features and profile), minus the installers.
+      - run: bun tauri build --target ${{ matrix.target }} --no-bundle

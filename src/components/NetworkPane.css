@@ -7,3 +7,8 @@
 .nt-row .nt-dur { width: 72px; text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .vrow.nt-fail { background: color-mix(in srgb, var(--color-error) 5%, transparent); }
 .nt-method { flex-shrink: 0; }
+
+/* the detail-position switch (bottom | right, ⇧⌘L flips it) ends the bar; after the request count, the count already pushes it right */
+.pane-bar .net-flip { margin-left: auto; }
+.pane-bar .count + .net-flip { margin-left: 0; }
+.net-flip button { display: inline-grid; place-items: center; padding: 0 var(--space-2xs); }

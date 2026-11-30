@@ -168,7 +168,7 @@ function DevicesPane() {
         <SetItem label="iOS simulators" desc="Through Xcode’s simctl" htmlFor="set-ios">
           <input id="set-ios" className="switch" type="checkbox" role="switch" checked={settings.enableIos} onChange={(e) => void set({ enableIos: e.target.checked })} />
         </SetItem>
-        <SetItem label="adb" desc="Empty finds it by itself" htmlFor="set-adb">
+        <SetItem label="adb" desc="Leave empty to find it automatically" htmlFor="set-adb">
           <input id="set-adb" className="field set-path" placeholder={status?.adb ?? "Found automatically"} value={settings.adbPath} onChange={(e) => void set({ adbPath: e.target.value })} spellCheck={false} />
         </SetItem>
       </div>
@@ -217,7 +217,7 @@ function ConnectionsPane() {
     <div className="set-pane">
       <h3>Connections</h3>
       <div className="set-list">
-        <SetItem label="Certificate exchange port" desc="FlipperKit connects here first" htmlFor="set-port-in">
+        <SetItem label="Certificate exchange port" desc="The Flipper SDK connects here first" htmlFor="set-port-in">
           <PortField id="set-port-in" value={settings.insecurePort} other={settings.securePort} onChange={(insecurePort) => void set({ insecurePort })} />
         </SetItem>
         <SetItem label="Secure port" desc="Mutual TLS, after the exchange" htmlFor="set-port-sec">
@@ -235,7 +235,7 @@ function ConnectionsPane() {
             Show in Finder
           </button>
         </SetItem>
-        <SetItem label="Make a new one" desc={confirmReset ? "Every app’s certificate stops working; each redoes the exchange after two failed connections" : "Apps redo the exchange by themselves"}>
+        <SetItem label="Make a new one" desc={confirmReset ? "Every app’s certificate stops working; each redoes the exchange after two failed connections" : "Apps redo the exchange automatically"}>
           {confirmReset ? (
             <>
               <button type="button" className="btn btn--quiet" onClick={() => setConfirmReset(false)}>
@@ -333,8 +333,8 @@ function AboutDialog({ close }: { close: () => void }) {
         <img src="/app-icon.png" alt="" className="ab-icon" />
         <h3>quokka</h3>
         <p className="muted">Version {version}</p>
-        <p>A mobile app debugger for apps built with the Flipper SDK: logs, network, preferences, databases and the view tree of Android and iOS apps.</p>
-        <p className="muted ab-small">Meta archived Flipper; quokka speaks its protocol, so FlipperKit apps connect unchanged. Built with Tauri, React and Rust.</p>
+        <p>A debugger for mobile apps built with the Flipper SDK: logs, network, preferences, databases and the view tree of Android and iOS apps.</p>
+        <p className="muted ab-small">Meta archived Flipper; quokka speaks its protocol, so apps with the Flipper SDK connect unchanged. Built with Tauri, React and Rust.</p>
         <footer>
           <button type="button" className="btn btn--primary" onClick={close}>
             Close

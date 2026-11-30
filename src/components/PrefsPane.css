@@ -1,15 +1,15 @@
 /* PrefsPane.tsx: one preferences file as a key / value table, edited in place, with the app's own changes below. */
-.pf-file { width: 260px; flex-shrink: 0; }
-.pf-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.pf-key { color: var(--j-key); max-width: 320px; }
-.pf-cell { width: 55%; max-width: 0; }
-.pf-val { width: 100%; padding: 0; border: none; background: none; text-align: left; font: inherit; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
-.pf-val:hover { text-decoration: underline dotted; }
-.pf-edit { width: 100%; height: 24px; min-height: 24px; font: var(--text-table) var(--font-table); }
-.pf-bool { display: inline-flex; align-items: center; gap: var(--space-2xs); }
-.pf-bool input { accent-color: var(--color-accent); margin: 0; }
-.pf-act { width: 40px; text-align: right; }
-.pf-act .icon-btn { min-width: 24px; min-height: 24px; }
-.pf-changes { flex-shrink: 0; max-height: 34%; overflow: auto; border-top: 1px solid var(--color-rule); padding: var(--space-xs) var(--space-md); }
-.pf-changes h4 { margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
-.pf-del { color: var(--color-error); }
+.prf-file { width: 260px; flex-shrink: 0; }
+.prf-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.prf-key { color: var(--j-key); max-width: 320px; }
+.prf-cell { width: 55%; max-width: 0; }
+.prf-val { width: 100%; padding: 0; border: none; background: none; text-align: left; font: inherit; color: var(--color-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+.prf-val:hover { text-decoration: underline dotted; }
+.prf-edit { width: 100%; height: 24px; min-height: 24px; font: var(--text-table) var(--font-table); }
+.prf-bool { display: inline-flex; align-items: center; gap: var(--space-2xs); }
+.prf-bool input { accent-color: var(--color-accent); margin: 0; }
+.prf-act { width: 40px; text-align: right; }
+.prf-act .icon-btn { min-width: 24px; min-height: 24px; }
+.prf-changes { flex-shrink: 0; max-height: 34%; overflow: auto; border-top: 1px solid var(--color-rule); padding: var(--space-xs) var(--space-md); }
+.prf-changes h4 { margin-bottom: var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
+.prf-del { color: var(--color-error); }

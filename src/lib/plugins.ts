@@ -15,7 +15,7 @@ export const PROFILER = "quokka:profiler";
 const KNOWN: Record<string, PluginMeta> = {
   [PROFILER]: { title: "Profiler", pane: "profiler" },
   Network: { title: "Network", pane: "network" },
-  Preferences: { title: "Shared Preferences", pane: "prefs" },
+  Preferences: { title: "Preferences", pane: "prefs" },
   Databases: { title: "Databases", pane: "databases" },
   "ui-debugger": { title: "UI Debugger", pane: "layout", heavy: true },
   Inspector: { title: "Layout Inspector", heavy: true },

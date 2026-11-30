@@ -11,13 +11,13 @@ const load = (key: string, d: number) => {
 };
 
 /**
- * A master/detail split with a drag handle between: side by side, or the detail below the list when the global
- * `detailBottom` setting is on (⇧⌘L). `split(open)` goes on the grid element (its class and tracks: master, 1px
+ * A master/detail split with a drag handle between: side by side, or, when the caller passes `flip` and the
+ * `detailBottom` setting is on (⇧⌘L, Network only), the detail below the list. `split(open)` goes on the grid element (its class and tracks: master, 1px
  * handle, detail); `handle` sits between the two children. Each orientation remembers its own ratio, per key,
  * in this browser only, so flipping back restores the old proportions.
  */
-export function useSplit(key: string, initial: number) {
-  const rows = useStore((s) => !!s.settings.detailBottom);
+export function useSplit(key: string, initial: number, flip = false) {
+  const rows = useStore((s) => flip && !!s.settings.detailBottom);
   const [ratios, setRatios] = useState(() => ({ cols: load(key, initial), rows: load(`${key}:rows`, 0.5) }));
   const [on, setOn] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

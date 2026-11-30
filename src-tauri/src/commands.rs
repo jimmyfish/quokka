@@ -1,5 +1,6 @@
 //! What the window can ask: lists, calls into a connected app, screenshots, and the certificate reset.
 
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 use base64::Engine;
@@ -59,6 +60,29 @@ pub async fn screenshot(core: State<'_, CoreState>, serial: String) -> Result<St
         _ => return Err("quokka can't take screenshots of this device".into()),
     };
     Ok(base64::engine::general_purpose::STANDARD.encode(png))
+}
+
+/// The adb path and serial of an Android device, or why it has none.
+fn android_device(core: &CoreState, serial: &str) -> Result<std::path::PathBuf, String> {
+    let d = core.0.device(serial).ok_or("The device is gone")?;
+    if d.os != "Android" || !matches!(d.kind.as_str(), "emulator" | "physical") {
+        return Err("Overlays need an Android device or emulator reached through adb".into());
+    }
+    crate::core::adb_path(&core.0).ok_or_else(|| "adb not found".into())
+}
+
+/// The device's GPU and layout debug overlays (Developer options): which are on, by name.
+#[tauri::command]
+pub async fn debug_overlays(core: State<'_, CoreState>, serial: String) -> Result<BTreeMap<String, bool>, String> {
+    let adb = android_device(&core, &serial)?;
+    adb::overlays(&adb, &serial).await
+}
+
+/// Turns one overlay (`overdraw`, `gpuBars`, `layoutBounds`) on or off; returns them all.
+#[tauri::command]
+pub async fn set_debug_overlay(core: State<'_, CoreState>, serial: String, name: String, on: bool) -> Result<BTreeMap<String, bool>, String> {
+    let adb = android_device(&core, &serial)?;
+    adb::set_overlay(&adb, &serial, &name, on).await
 }
 
 /// Clears the device's log buffer (`adb logcat -c`); simulators keep no buffer to clear.

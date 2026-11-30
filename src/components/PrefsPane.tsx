@@ -37,14 +37,14 @@ function Cell({ value, onSave }: { value: unknown; onSave: (v: unknown) => Promi
   const [edit, setEdit] = useState<string | null>(null);
   if (typeof value === "boolean")
     return (
-      <label className="pf-bool">
+      <label className="prf-bool">
         <input type="checkbox" checked={value} onChange={(e) => void onSave(e.target.checked)} />
         {String(value)}
       </label>
     );
   if (edit === null)
     return (
-      <button type="button" className="pf-val" title="Click to edit" onClick={() => setEdit(shown)}>
+      <button type="button" className="prf-val" title="Click to edit" onClick={() => setEdit(shown)}>
         {shown || <span className="muted">empty</span>}
       </button>
     );
@@ -58,7 +58,7 @@ function Cell({ value, onSave }: { value: unknown; onSave: (v: unknown) => Promi
   };
   return (
     <input
-      className="field pf-edit"
+      className="field prf-edit"
       autoFocus
       value={edit}
       onChange={(e) => setEdit(e.target.value)}
@@ -154,7 +154,7 @@ export function PrefsPane({ client }: { client: ClientInfo }) {
   return (
     <div className="pane">
       <div className="pane-bar">
-        <select className="field pf-file" value={file} onChange={(e) => setFile(e.target.value)} aria-label="Preferences file">
+        <select className="field prf-file" value={file} onChange={(e) => setFile(e.target.value)} aria-label="Preferences file">
           {Object.keys(all)
             .sort()
             .map((f) => (
@@ -172,7 +172,7 @@ export function PrefsPane({ client }: { client: ClientInfo }) {
         </button>
         <span className="count">{Object.keys(prefs).length} keys</span>
       </div>
-      <div className="pf-body">
+      <div className="prf-body">
         <div className="tbl-wrap">
           <table className="tbl">
             <thead>
@@ -186,14 +186,14 @@ export function PrefsPane({ client }: { client: ClientInfo }) {
             <tbody>
               {keys.map((k) => (
                 <tr key={k}>
-                  <td className="pf-key" title={k}>
+                  <td className="prf-key" title={k}>
                     {k}
                   </td>
-                  <td className="pf-cell">
+                  <td className="prf-cell">
                     <Cell value={prefs[k]} onSave={(v) => save(k, v)} />
                   </td>
                   <td className="muted">{typeOf(prefs[k])}</td>
-                  <td className="pf-act">
+                  <td className="prf-act">
                     <button type="button" className="icon-btn" title={`Delete ${k}`} aria-label={`Delete ${k}`} onClick={() => void remove(k)}>
                       <Trash2 {...ico} />
                     </button>
@@ -205,7 +205,7 @@ export function PrefsPane({ client }: { client: ClientInfo }) {
           {keys.length === 0 && <div className="empty">No keys</div>}
         </div>
         {fileChanges.length > 0 && (
-          <div className="pf-changes">
+          <div className="prf-changes">
             <h4>Changes made by the app</h4>
             <table className="tbl">
               <tbody>
@@ -213,7 +213,7 @@ export function PrefsPane({ client }: { client: ClientInfo }) {
                   <tr key={i}>
                     <td className="muted">{new Date(c.at).toLocaleTimeString()}</td>
                     <td>{c.name}</td>
-                    <td className={c.deleted ? "pf-del" : ""}>{c.deleted ? "deleted" : JSON.stringify(c.value)}</td>
+                    <td className={c.deleted ? "prf-del" : ""}>{c.deleted ? "deleted" : JSON.stringify(c.value)}</td>
                   </tr>
                 ))}
               </tbody>

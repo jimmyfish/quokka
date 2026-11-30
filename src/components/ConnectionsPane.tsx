@@ -47,7 +47,7 @@ export function ConnectionsPane() {
           <h2>Setup</h2>
           <ul className="cx-checks">
             <Check ok={!!status?.listening} title={status?.listening ? `Listening on ${status.insecurePort} and ${status.securePort}` : "Not listening"}>
-              {status?.errors.length ? status.errors.join(" · ") : "Certificate exchange, then the secure connection. Same ports as FlipperKit's defaults."}
+              {status?.errors.length ? status.errors.join(" · ") : "Certificate exchange, then the secure connection. Same ports as the Flipper SDK's defaults."}
             </Check>
             {settings.enableAndroid && (
               <Check ok={!!status?.adb && !status.adbError} warn={!status?.adb} title={status?.adb ? "adb found" : "adb not found"}>
@@ -87,7 +87,7 @@ export function ConnectionsPane() {
               The app connects to port {status?.insecurePort ?? 9089}, sends a certificate request, and quokka puts a certificate into the app's sandbox (through <code>adb run-as</code> on Android). The app
               then reconnects securely on port {status?.securePort ?? 9088}.
             </li>
-            <li>An app that used Flipper before keeps Flipper's certificate at first: it fails twice, then redoes the exchange with quokka on its own.</li>
+            <li>An app that used Flipper before keeps Flipper's certificate at first: it fails twice, then redoes the exchange with quokka automatically.</li>
           </ol>
           <p className="cx-note">
             <Info {...ico} />

@@ -1,5 +1,6 @@
 import "./LayoutPane.css";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { api, errText } from "../lib/api";
 import { clientData, useVersion, type UidNode, type UidState } from "../lib/data";
 import type { ClientInfo } from "../types";
 import { VirtualList } from "./VirtualList";
@@ -22,6 +23,56 @@ function absBounds(u: UidState, id: Id): { x: number; y: number; width: number; 
     p = p.parent != null ? u.nodes.get(p.parent) : undefined;
   }
   return { x, y, width: n.bounds?.width ?? 0, height: n.bounds?.height ?? 0 };
+}
+
+const MIN = 0.12;
+const loadCols = () => {
+  try {
+    const v = JSON.parse(localStorage.getItem("split:ui") ?? "null");
+    if (Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && n >= MIN) && v[0] + v[1] <= 1 - MIN) return v as [number, number];
+  } catch {
+    /* private window or bad value */
+  }
+  return [0.36, 0.36] as [number, number];
+};
+
+/**
+ * Tree | snapshot | attributes, with a drag handle on each side of the snapshot. The tree and attribute columns keep
+ * their share of the width (in this browser only); the snapshot gets what is left.
+ */
+function useThreeCols() {
+  const [[l, r], setCols] = useState(loadCols);
+  const [on, setOn] = useState<0 | 1 | null>(null);
+  const start = (side: 0 | 1) => (e: React.MouseEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const grid = e.currentTarget.parentElement;
+    if (!grid) return;
+    const box = grid.getBoundingClientRect();
+    let next: [number, number] = [l, r];
+    setOn(side);
+    document.body.classList.add("col-resizing");
+    const move = (ev: MouseEvent) => {
+      const at = (ev.clientX - box.left) / box.width;
+      next = side === 0 ? [Math.min(1 - MIN - r, Math.max(MIN, at)), r] : [l, Math.min(1 - MIN - l, Math.max(MIN, 1 - at))];
+      setCols(next);
+    };
+    const up = () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+      document.body.classList.remove("col-resizing");
+      setOn(null);
+      try {
+        localStorage.setItem("split:ui", JSON.stringify(next));
+      } catch {
+        /* private window */
+      }
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
+  };
+  const handle = (side: 0 | 1) => <div className={`split-handle${on === side ? " on" : ""}`} onMouseDown={start(side)} role="separator" aria-orientation="vertical" />;
+  const style = { gridTemplateColumns: `minmax(0, ${l}fr) 1px minmax(0, ${1 - l - r}fr) 1px minmax(0, ${r}fr)` };
+  return { style, handle };
 }
 
 /** The children that are on screen: a pager's or a tab host's active child only. */
@@ -105,6 +156,58 @@ function Attr({ u, id, v, depth }: { u: UidState; id: string; v: unknown; depth:
   );
 }
 
+/** Android's Developer options overlays, drawn by the device's renderer over every app. */
+const OVERLAYS = [
+  { name: "overdraw", label: "Overdraw", hint: "Debug GPU overdraw: tints each pixel by how many times it was drawn in a frame" },
+  { name: "gpuBars", label: "GPU bars", hint: "Profile GPU rendering: a bar per frame, against the 16 ms line" },
+  { name: "layoutBounds", label: "Bounds", hint: "Show layout bounds: clip bounds and margins of every view" },
+];
+
+/** Toggles for the device-wide overlays. They stay on after quokka closes, as Developer options do. */
+function OverlayBar({ serial }: { serial: string }) {
+  const [on, setOn] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.debugOverlays(serial).then(
+      (o) => live && (setOn(o), setErr(null)),
+      (e) => live && setErr(errText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [serial]);
+  const toggle = async (name: string) => {
+    setBusy(true);
+    try {
+      setOn(await api.setDebugOverlay(serial, name, !on[name]));
+      setErr(null);
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="pane-bar ui-ovl">
+      <span className="ui-ovl-label">Device overlays</span>
+      <div className="seg" role="group" aria-label="Device overlays">
+        {OVERLAYS.map((o) => (
+          <button key={o.name} type="button" aria-pressed={!!on[o.name]} disabled={busy} title={o.hint} onClick={() => toggle(o.name)}>
+            {o.label}
+          </button>
+        ))}
+      </div>
+      {err && (
+        <span className="ui-err ui-ovl-err" title={err}>
+          {err}
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** The UI Debugger plugin (ui-debugger): the view tree, a snapshot of the screen, and the picked view's attributes. */
 export function LayoutPane({ client }: { client: ClientInfo }) {
   useVersion(`uid:${client.id}`);
@@ -130,6 +233,7 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [u.frames, u.rootId, collapsed, q]);
 
+  const cols = useThreeCols();
   const pickedNode = picked != null ? u.nodes.get(picked) : undefined;
   const snapRoot = u.snapshot ? u.nodes.get(u.snapshot.nodeId) ?? (u.rootId != null ? u.nodes.get(u.rootId) : undefined) : undefined;
   const snapBounds = snapRoot ? absBounds(u, snapRoot.id) : null;
@@ -191,7 +295,7 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
   const pickedIdx = picked != null ? rows.findIndex((r) => r.id === picked) : -1;
 
   return (
-    <div className="split ui-split">
+    <div className="split ui-split" style={cols.style}>
       <div className="pane">
         <div className="pane-bar">
           <label className="search">
@@ -248,20 +352,25 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
           }}
         />
       </div>
+      {cols.handle(0)}
       <div className="ui-shot">
-        {u.snapshot ? (
-          <div className="ui-frame" onClick={pickAt}>
-            <img src={`data:image/png;base64,${u.snapshot.data}`} alt="Screen snapshot" draggable={false} />
-            {hover != null && box(hover) && <div className="ui-box ui-box--hover" style={box(hover)!} />}
-            {picked != null && box(picked) && <div className="ui-box" style={box(picked)!} />}
-          </div>
-        ) : (
-          <div className="empty">
-            <SquareMousePointer {...ico} />
-            <p>No snapshot yet</p>
-          </div>
-        )}
+        {client.os === "Android" && <OverlayBar serial={client.deviceId} />}
+        <div className="ui-shot-body">
+          {u.snapshot ? (
+            <div className="ui-frame" onClick={pickAt}>
+              <img src={`data:image/png;base64,${u.snapshot.data}`} alt="Screen snapshot" draggable={false} />
+              {hover != null && box(hover) && <div className="ui-box ui-box--hover" style={box(hover)!} />}
+              {picked != null && box(picked) && <div className="ui-box" style={box(picked)!} />}
+            </div>
+          ) : (
+            <div className="empty">
+              <SquareMousePointer {...ico} />
+              <p>No snapshot yet</p>
+            </div>
+          )}
+        </div>
       </div>
+      {cols.handle(1)}
       <div className="detail ui-attrs">
         {pickedNode ? (
           <>

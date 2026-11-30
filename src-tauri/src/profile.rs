@@ -229,7 +229,7 @@ async fn sample(core: &Core, client: &str, memory: bool, frames: bool) -> Result
             Ok(parse_android(&out, at))
         }
         ("iOS", "simulator") => ios_sample(&dev.serial, &pkg, at).await,
-        _ => Err("The profiler works for Android devices and emulators, and iOS simulators".into()),
+        _ => Err("The profiler supports only Android devices, emulators and iOS simulators".into()),
     }
 }
 

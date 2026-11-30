@@ -17,7 +17,7 @@ window, Rust for everything that talks to devices and apps.
 | Response history | `Network` plugin | the last 200 responses per app, kept on disk; compare any two from one endpoint (status, headers, a line diff of the body) |
 | Mocks | `Network` plugin | edit a response and the app gets it in place of the server's (Android, `FlipperOkhttpInterceptor(plugin, true)` added with `addInterceptor`) |
 | Profiler | `adb` (`/proc`, `dumpsys meminfo`, `dumpsys gfxinfo`), `ps` for simulators | CPU, memory, frames and threads once a second, for any running app |
-| Shared Preferences | `Preferences` plugin | edit and delete in place, live changes |
+| Preferences | `Preferences` plugin | edit and delete in place, live changes |
 | Databases | `Databases` plugin | tables page by page, structure, SQL |
 | UI Debugger | `ui-debugger` plugin | view tree, snapshot with hit testing, attributes |
 | Any other plugin | plugin console | every message it sends, and calls to its methods |
@@ -37,7 +37,7 @@ Android devices get `adb reverse tcp:9089 tcp:9089` and `tcp:9088` automatically
 loopback only.
 
 An app that used Flipper before still holds Flipper's certificate. It fails the TLS handshake twice, then
-redoes the exchange with quokka by itself.
+redoes the exchange with quokka automatically.
 
 ## Requirements
 

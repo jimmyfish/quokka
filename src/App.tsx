@@ -16,7 +16,7 @@ import { WorkHead } from "./components/WorkHead";
 import { ServerCard } from "./components/ServerCard";
 import { pluginMeta } from "./lib/plugins";
 import { DEFAULT_SCHEME, findScheme, isDark, schemeTokens } from "./lib/themes";
-import { Cable, ListTree, PanelBottom, PanelLeft, PanelRight, Settings2, ico, icoLg } from "./components/Icon";
+import { Cable, ListTree, PanelLeft, Settings2, ico, icoLg } from "./components/Icon";
 
 const SIDEBAR_DEFAULT = 280;
 const SIDEBAR_MIN = 220;
@@ -75,11 +75,10 @@ function useTypeTokens() {
   }, [s.fontUi, s.fontTable, s.fontMono, s.fontSizeUi, s.fontSizeTable, s.fontSizeCode]);
 }
 
-/** Title strip: the layout toggles and Settings, right of the native traffic lights. Drag it to move the window. */
+/** Title strip: the sidebar toggle and Settings, right of the native traffic lights. Drag it to move the window. */
 function AppStrip() {
   const settingsOpen = useStore((s) => s.modal?.kind === "settings");
   const sidebarShown = useStore((s) => !s.settings.sidebarHidden);
-  const bottom = useStore((s) => !!s.settings.detailBottom);
   const st = useStore.getState();
   return (
     <div className="app-strip" data-tauri-drag-region>
@@ -94,9 +93,6 @@ function AppStrip() {
             onClick={() => void st.setSettings({ sidebarHidden: sidebarShown })}
           >
             <PanelLeft {...ico} />
-          </button>
-          <button type="button" className="icon-btn" title="Detail at bottom  ⇧⌘L" aria-label="Detail at bottom" aria-pressed={bottom} onClick={() => void st.setSettings({ detailBottom: !bottom })}>
-            {bottom ? <PanelBottom {...ico} /> : <PanelRight {...ico} />}
           </button>
         </div>
         <button type="button" className="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" aria-expanded={settingsOpen} onClick={() => st.openModal({ kind: "settings" })}>
@@ -117,7 +113,7 @@ function Work() {
         <div className="empty">
           <img className="empty-mark" src="/app-icon.png" alt="" />
           <strong>No device or app yet</strong>
-          <p>Start an Android emulator or an iOS simulator, then open a debug build of an app that has the Flipper SDK. It connects by itself.</p>
+          <p>Start an Android emulator or an iOS simulator, then open a debug build of an app that has the Flipper SDK. It connects automatically.</p>
           <button type="button" className="link" onClick={() => useStore.getState().select({ kind: "connections" })}>
             How apps connect
           </button>
@@ -206,7 +202,7 @@ export default function App() {
         void s.setSettings({ sidebarHidden: !s.settings.sidebarHidden });
       } else if (e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
-        void s.setSettings({ detailBottom: !s.settings.detailBottom });
+        s.flipNetDetail();
       }
     };
     window.addEventListener("keydown", on);

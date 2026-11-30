@@ -101,6 +101,47 @@ pub async fn shell(adb: &Path, serial: &str, cmd: &str) -> Result<String, String
     run(adb, &["-s", serial, "shell", cmd]).await
 }
 
+/// The Developer options overlays drawn by the device's renderer: (name, system property, value when on, value when off).
+/// `adb shell` may set `debug.*` properties without root.
+const OVERLAYS: [(&str, &str, &str, &str); 3] = [
+    ("overdraw", "debug.hwui.overdraw", "show", "false"),
+    ("gpuBars", "debug.hwui.profile", "visual_bars", "false"),
+    ("layoutBounds", "debug.layout", "true", "false"),
+];
+
+/// Asks every running app to reread the system properties (IBinder.SYSPROPS_TRANSACTION, `_SPR`), as the
+/// Developer options screen does, so an overlay turns on or off without restarting the app.
+const POKE_APPS: &str = "service call activity 1599295570 > /dev/null 2>&1";
+
+/// Which overlays are on, by name.
+pub async fn overlays(adb: &Path, serial: &str) -> Result<std::collections::BTreeMap<String, bool>, String> {
+    let cmd = OVERLAYS.iter().map(|(_, prop, _, _)| format!("getprop {prop}; echo .")).collect::<Vec<_>>().join("; ");
+    let out = shell(adb, serial, &cmd).await?;
+    Ok(parse_overlays(&out))
+}
+
+fn parse_overlays(out: &str) -> std::collections::BTreeMap<String, bool> {
+    // each value is followed by a "." line, so an unset property (an empty line) keeps its place
+    let mut vals = Vec::new();
+    let mut cur = "";
+    for line in out.lines().map(str::trim) {
+        if line == "." {
+            vals.push(cur);
+            cur = "";
+        } else if !line.is_empty() {
+            cur = line;
+        }
+    }
+    OVERLAYS.iter().zip(vals.into_iter().chain(std::iter::repeat(""))).map(|((name, _, on, _), v)| (name.to_string(), v == *on)).collect()
+}
+
+/// Turns one overlay on or off and returns them all.
+pub async fn set_overlay(adb: &Path, serial: &str, name: &str, on: bool) -> Result<std::collections::BTreeMap<String, bool>, String> {
+    let (_, prop, v_on, v_off) = OVERLAYS.iter().find(|(n, ..)| *n == name).ok_or_else(|| format!("No overlay named {name:?}"))?;
+    shell(adb, serial, &format!("setprop {prop} {}; {POKE_APPS}", if on { v_on } else { v_off })).await?;
+    overlays(adb, serial).await
+}
+
 pub async fn screenshot(adb: &Path, serial: &str) -> Result<Vec<u8>, String> {
     let png = run_raw(adb, &["-s", serial, "exec-out", "screencap", "-p"], 20).await?;
     if png.len() < 8 || &png[1..4] != b"PNG" {
@@ -162,7 +203,7 @@ fn check_args(app: &str, path: &str) -> Result<(), String> {
         return Err(format!("Disallowed run-as user: {app}"));
     }
     if path.contains('\'') {
-        return Err(format!("Disallowed escaping file path: {path}"));
+        return Err(format!("The file path contains a single quote, which adb shell can't pass safely: {path}"));
     }
     Ok(())
 }
@@ -177,7 +218,7 @@ pub async fn pull(adb: &Path, serial: &str, app: &str, path: &str) -> Result<Str
 pub async fn push(adb: &Path, serial: &str, app: &str, path: &str, contents: &str) -> Result<(), String> {
     check_args(app, path)?;
     if contents.contains('"') || contents.contains('\'') {
-        return Err("Disallowed escaping file content".into());
+        return Err("The file content contains quotes, which adb shell can't pass safely".into());
     }
     exec_as_app(adb, serial, app, &format!("echo \"{contents}\" > '{path}' && chmod 644 '{path}'")).await.map(|_| ())
 }
@@ -254,6 +295,16 @@ mod tests {
         assert_eq!(d[0].serial, "emulator-5554");
         assert_eq!(d[0].model.as_deref(), Some("sdk gphone64 arm64"));
         assert_eq!(d[1].state, "unauthorized");
+    }
+
+    #[test]
+    fn parses_overlays() {
+        let o = parse_overlays("show\r\n.\r\n\n.\ntrue\n.\n");
+        assert_eq!(o["overdraw"], true);
+        assert_eq!(o["gpuBars"], false);
+        assert_eq!(o["layoutBounds"], true);
+        let o = parse_overlays("false\n.\nvisual_bars\n.\n");
+        assert_eq!((o["overdraw"], o["gpuBars"], o["layoutBounds"]), (false, true, false));
     }
 
     #[test]

@@ -14,6 +14,9 @@ export const api = {
   connectionLog: () => invoke<ConnRecord[]>("connection_log"),
   screenshot: (serial: string) => invoke<string>("screenshot", { serial }),
   clearDeviceLogs: (serial: string) => invoke<void>("clear_device_logs", { serial }),
+  /** the device's Developer options overlays (`overdraw`, `gpuBars`, `layoutBounds`): which are on */
+  debugOverlays: (serial: string) => invoke<Record<string, boolean>>("debug_overlays", { serial }),
+  setDebugOverlay: (serial: string, name: string, on: boolean) => invoke<Record<string, boolean>>("set_debug_overlay", { serial, name, on }),
   resetCertificates: () => invoke<ServerStatus>("reset_certificates"),
   /** a raw SDK call (`getPlugins`, `execute`, `isMethodSupported`) */
   call: <T = unknown>(client: string, method: string, params?: unknown, timeoutMs?: number) =>
