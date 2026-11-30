@@ -20,6 +20,8 @@ mod menu {
     pub const SETTINGS: &str = "settings";
     pub const ABOUT: &str = "about";
     pub const CLOSE_WINDOW: &str = "close_window";
+    pub const TOGGLE_SIDEBAR: &str = "toggle_sidebar";
+    pub const FLIP_DETAIL: &str = "flip_detail";
 
     /// Our own About dialog and Settings, and the Edit items that make ⌘C/⌘V work.
     pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
@@ -57,7 +59,17 @@ mod menu {
                 &PredefinedMenuItem::select_all(app, None)?,
             ],
         )?;
-        let view = Submenu::with_items(app, "View", true, &[&PredefinedMenuItem::fullscreen(app, None)?])?;
+        let view = Submenu::with_items(
+            app,
+            "View",
+            true,
+            &[
+                &MenuItem::with_id(app, TOGGLE_SIDEBAR, "Toggle Sidebar", true, Some("CmdOrCtrl+Backslash"))?,
+                &MenuItem::with_id(app, FLIP_DETAIL, "Toggle Detail at Bottom", true, Some("CmdOrCtrl+Shift+L"))?,
+                &PredefinedMenuItem::separator(app)?,
+                &PredefinedMenuItem::fullscreen(app, None)?,
+            ],
+        )?;
         let window = Submenu::with_items(app, "Window", true, &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?])?;
         Menu::with_items(app, &[&app_menu, &file, &edit, &view, &window])
     }
@@ -69,6 +81,12 @@ mod menu {
             }
             ABOUT => {
                 let _ = app.emit("menu:about", ());
+            }
+            TOGGLE_SIDEBAR => {
+                let _ = app.emit("menu:toggle-sidebar", ());
+            }
+            FLIP_DETAIL => {
+                let _ = app.emit("menu:flip-detail", ());
             }
             CLOSE_WINDOW => {
                 if let Some(w) = app.get_webview_window("main") {

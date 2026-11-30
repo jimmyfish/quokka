@@ -7,8 +7,9 @@ import { useStore } from "../store";
 import { api, errText } from "../lib/api";
 import { systemFonts } from "../lib/fonts";
 import { BUILTIN, DEFAULT_SCHEME, FAMILIES, SCHEMES, schemeSwatch, type BuiltinId } from "../lib/themes";
+import { HISTORY_SIZES } from "../lib/history";
 import type { Settings } from "../types";
-import { Cable, Download, FolderOpen, ShieldCheck, Smartphone, Type, ico } from "./Icon";
+import { Cable, Download, FolderOpen, Network, ShieldCheck, Smartphone, Type, ico } from "./Icon";
 
 function useEsc(close: () => void) {
   useEffect(() => {
@@ -256,7 +257,32 @@ function ConnectionsPane() {
   );
 }
 
-type Section = "appearance" | "devices" | "connections";
+function NetworkPrefsPane() {
+  const settings = useStore((s) => s.settings);
+  const set = useStore((s) => s.setSettings);
+  const limit = settings.historyLimit;
+  // settings.json may hold a size the menu does not offer: show it too, so the select tells the truth
+  const sizes = HISTORY_SIZES.includes(limit) ? HISTORY_SIZES : [...HISTORY_SIZES, limit].sort((a, b) => a - b);
+  return (
+    <div className="set-pane">
+      <h3>Network</h3>
+      <div className="set-list">
+        <SetItem label="Response history" desc="Responses kept per app, on disk and across restarts" htmlFor="set-history">
+          <select id="set-history" className="field set-history" value={limit} onChange={(e) => void set({ historyLimit: Number(e.target.value) })}>
+            {sizes.map((n) => (
+              <option key={n} value={n}>
+                {n.toLocaleString()}
+              </option>
+            ))}
+          </select>
+        </SetItem>
+      </div>
+      <p className="st-hint">A smaller size drops the oldest saved responses. Each one keeps its bodies, so a large history can take a lot of disk and memory.</p>
+    </div>
+  );
+}
+
+type Section = "appearance" | "devices" | "connections" | "network";
 
 /** Settings apply as they change; there is nothing to save. */
 function SettingsDialog({ close }: { close: () => void }) {
@@ -266,6 +292,7 @@ function SettingsDialog({ close }: { close: () => void }) {
     ["appearance", "Appearance", <Type {...ico} key="a" />],
     ["devices", "Devices", <Smartphone {...ico} key="d" />],
     ["connections", "Connections", <Cable {...ico} key="c" />],
+    ["network", "Network", <Network {...ico} key="n" />],
   ];
   return (
     <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
@@ -282,7 +309,7 @@ function SettingsDialog({ close }: { close: () => void }) {
               </li>
             ))}
           </ul>
-          {section === "devices" ? <DevicesPane /> : section === "connections" ? <ConnectionsPane /> : <AppearancePane />}
+          {section === "devices" ? <DevicesPane /> : section === "connections" ? <ConnectionsPane /> : section === "network" ? <NetworkPrefsPane /> : <AppearancePane />}
         </div>
         <footer>
           <button type="button" className="btn btn--primary" onClick={close}>

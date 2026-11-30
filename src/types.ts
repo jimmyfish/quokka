@@ -79,6 +79,8 @@ export interface Settings {
   enableAndroid: boolean;
   enableIos: boolean;
   adbPath: string;
+  /** responses kept per app in its history; Rust trims the file to it */
+  historyLimit: number;
   // the frontend's own (passed through by Rust)
   theme?: "auto" | "light" | "dark";
   /** colour scheme ids (lib/themes.ts) for the light and the dark look */
@@ -92,6 +94,10 @@ export interface Settings {
   fontSizeTable?: number;
   fontSizeCode?: number;
   sidebarWidth?: number;
+  /** ⌘\ hides the devices sidebar; the rail stays */
+  sidebarHidden?: boolean;
+  /** ⇧⌘L: every list and detail split puts its detail below the list instead of beside it */
+  detailBottom?: boolean;
   compact?: boolean;
   [k: string]: unknown;
 }

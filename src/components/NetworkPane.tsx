@@ -1,6 +1,8 @@
 import "./NetworkPane.css";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { appKey } from "../lib/api";
 import { clearNetwork, clientData, useVersion, type NetRequest } from "../lib/data";
+import { history, loadHistory } from "../lib/history";
 import { mockHeaders, newMockId } from "../lib/mocks";
 import { bodySize, decodeBody, formatBytes, toCurl } from "../lib/net";
 import { useStore } from "../store";
@@ -8,14 +10,38 @@ import type { ClientInfo, Header, Mock } from "../types";
 import { VirtualList } from "./VirtualList";
 import { JsonView } from "./JsonView";
 import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
-import { HistoryView } from "./HistoryView";
+import { CompareWith, HistoryView, sameEndpoint } from "./HistoryView";
 import { MocksView } from "./MocksView";
 import { Eraser, FlaskConical, Search, Terminal, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
+import { useColumns, type Column } from "./useColumns";
 
 const ROW = 26;
-/** every column at its width, the path at 240px: narrower than this and the list scrolls sideways */
-const LIST_MIN = 900;
+
+/** The request table's columns: moved, resized and hidden by the user, kept under `cols:net` (useColumns). */
+const COLUMNS: Column<NetRequest>[] = [
+  { id: "time", label: "Time", name: "Started", width: 84, className: "nt-time", cell: (r) => new Date(r.requestTime).toLocaleTimeString() },
+  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, cell: (r) => r.method },
+  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), cell: (r) => r.status ?? "…" },
+  { id: "domain", label: "Domain", width: 200, className: "nt-domain", title: (r) => r.domain, cell: (r) => r.domain },
+  {
+    id: "path",
+    label: "Path",
+    width: 240,
+    grow: true,
+    required: true,
+    className: "nt-path",
+    title: (r) => r.url,
+    cell: (r) => (
+      <>
+        {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
+        {urlPath(r.url)}
+      </>
+    ),
+  },
+  { id: "size", label: "Size", width: 72, className: "nt-size", cell: (r) => (r.status != null ? formatBytes(bodySize(r.responseData)) : "") },
+  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", cell: (r) => (r.responseTime ? `${r.responseTime - r.requestTime} ms` : "") },
+];
 
 type View = "live" | "history" | "mocks";
 
@@ -35,9 +61,18 @@ async function draftFrom(r: { method: string; url: string; status?: number; resp
   return { id: newMockId(), enabled: true, method: r.method, url, status: r.status ?? 200, headers: mockHeaders(r.responseHeaders), body, updatedAt: Date.now() };
 }
 
-function Detail({ r, onClose, onMock }: { r: NetRequest; onClose: () => void; onMock: () => void }) {
-  const [tab, setTab] = useState<"req" | "res" | "timing">("res");
+function Detail({ r, client, onClose, onMock }: { r: NetRequest; client: ClientInfo; onClose: () => void; onMock: () => void }) {
+  const [tab, setTab] = useState<"req" | "res" | "compare" | "timing">("res");
   const insights = r.insights;
+  const historyLimit = useStore((s) => s.settings.historyLimit);
+  // every response is saved to the history under the request's id (store.ts onResponse): compare from there
+  const key = appKey(client);
+  useVersion(`hist:${key}`);
+  useEffect(() => {
+    void loadHistory(key);
+  }, [key]);
+  const saved = history(key);
+  const e = saved?.find((x) => x.id === r.id);
   return (
     <div className="detail">
       <div className="detail-head">
@@ -71,6 +106,12 @@ function Detail({ r, onClose, onMock }: { r: NetRequest; onClose: () => void; on
           Response
           {r.status != null && <span className={`n ${statusClass(r.status)}`}>{r.status}</span>}
         </button>
+        {r.status != null && (
+          <button type="button" className="subtab" aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
+            Compare
+            {e && saved && <span className="n">{sameEndpoint(e, saved).length}</span>}
+          </button>
+        )}
         {insights && (
           <button type="button" className="subtab" aria-pressed={tab === "timing"} onClick={() => setTab("timing")}>
             Insights
@@ -98,6 +139,14 @@ function Detail({ r, onClose, onMock }: { r: NetRequest; onClose: () => void; on
               <BodyView headers={r.responseHeaders} data={r.responseData} />
             </>
           ))}
+        {tab === "compare" &&
+          (e && saved ? (
+            <CompareWith e={e} all={saved} />
+          ) : saved ? (
+            <p className="muted">This response is no longer in the saved history: only the last {historyLimit} are kept.</p>
+          ) : (
+            <span className="spinner" />
+          ))}
         {tab === "timing" && insights && <JsonView value={insights} />}
       </div>
     </div>
@@ -113,7 +162,8 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
   const [follow, setFollow] = useState(true);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Mock | null>(null);
-  const { cols, handle } = useSplit("net", 0.55);
+  const { split, handle } = useSplit("net", 0.55);
+  const { header, cells, minWidth } = useColumns("net", COLUMNS, { height: ROW + 4, headClass: "nt-row" });
   const all = clientData(client.id).net.list;
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -181,40 +231,19 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
           </div>
         </div>
       ) : (
-        <div className="split" style={{ gridTemplateColumns: picked ? cols : "minmax(0, 1fr)" }}>
+        <div {...split(!!picked)}>
           <VirtualList
             count={rows.length}
             rowHeight={ROW}
-            minWidth={LIST_MIN}
+            minWidth={minWidth}
             follow={follow && !picked}
             onFollowChange={(b) => b !== follow && setFollow(b)}
-            header={
-              <div className="vhead nt-row" style={{ height: ROW + 4 }}>
-                <span className="nt-time">Time</span>
-                <span className="nt-m">Method</span>
-                <span className="nt-st">Status</span>
-                <span className="nt-domain">Domain</span>
-                <span className="grow">Path</span>
-                <span className="nt-size">Size</span>
-                <span className="nt-dur">Time</span>
-              </div>
-            }
+            header={header}
             render={(i) => {
               const r = rows[i];
               return (
                 <div key={r.n} className={`vrow nt-row${r.status && r.status >= 400 ? " nt-fail" : ""}`} style={{ height: ROW }} aria-selected={r.id === pickedId} onClick={() => setPickedId(r.id === pickedId ? null : r.id)}>
-                  <span className="nt-time">{new Date(r.requestTime).toLocaleTimeString()}</span>
-                  <span className={`nt-m m-${r.method.toLowerCase()}`}>{r.method}</span>
-                  <span className={`nt-st ${statusClass(r.status)}`}>{r.status ?? "…"}</span>
-                  <span className="nt-domain" title={r.domain}>
-                    {r.domain}
-                  </span>
-                  <span className="grow" title={r.url}>
-                    {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
-                    {urlPath(r.url)}
-                  </span>
-                  <span className="nt-size">{r.status != null ? formatBytes(bodySize(r.responseData)) : ""}</span>
-                  <span className="nt-dur">{r.responseTime ? `${r.responseTime - r.requestTime} ms` : ""}</span>
+                  {cells(r)}
                 </div>
               );
             }}
@@ -222,7 +251,7 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
           {picked && (
             <>
               {handle}
-              <Detail key={picked.id} r={picked} onClose={() => setPickedId(null)} onMock={() => mock(picked)} />
+              <Detail key={picked.id} r={picked} client={client} onClose={() => setPickedId(null)} onMock={() => mock(picked)} />
             </>
           )}
         </div>

@@ -3,17 +3,41 @@ import { useEffect, useMemo, useState } from "react";
 import { appKey } from "../lib/api";
 import { useVersion } from "../lib/data";
 import { diffLines, hunks, stableJson, type DiffOp } from "../lib/diff";
-import { clearHistory, endpoint, history, HISTORY_LIMIT, loadHistory } from "../lib/history";
+import { clearHistory, endpoint, history, loadHistory } from "../lib/history";
 import { bodySize, decodeBody, formatBytes } from "../lib/net";
+import { useStore } from "../store";
 import type { ClientInfo, Header, HistoryEntry } from "../types";
 import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
 import { VirtualList } from "./VirtualList";
 import { FlaskConical, Trash2, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
+import { useColumns, type Column } from "./useColumns";
 
 const ROW = 26;
-/** every column at its width, the URL at 300px: narrower than this and the list scrolls sideways */
-const LIST_MIN = 820;
+
+/** The saved-history table's columns: moved, resized and hidden by the user, kept under `cols:hist` (useColumns). */
+const COLUMNS: Column<HistoryEntry>[] = [
+  { id: "when", label: "Time", name: "Saved at", width: 132, className: "hi-when", cell: (r) => when(r.at) },
+  { id: "method", label: "Method", width: 64, className: "nt-m", cellClass: (r) => `m-${r.method.toLowerCase()}`, cell: (r) => r.method },
+  { id: "status", label: "Status", width: 52, className: "nt-st", cellClass: (r) => statusClass(r.status), cell: (r) => r.status },
+  {
+    id: "url",
+    label: "URL",
+    width: 300,
+    grow: true,
+    required: true,
+    className: "hi-url",
+    title: (r) => r.url,
+    cell: (r) => (
+      <>
+        {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
+        {r.url}
+      </>
+    ),
+  },
+  { id: "size", label: "Size", width: 72, className: "nt-size", cell: (r) => formatBytes(bodySize(r.responseData)) },
+  { id: "dur", label: "Time", name: "Duration", width: 72, className: "nt-dur", cell: (r) => (r.ms != null ? `${r.ms} ms` : "") },
+];
 
 function when(at: number) {
   const d = new Date(at);
@@ -147,15 +171,52 @@ function Compare({ older, newer }: { older: HistoryEntry; newer: HistoryEntry })
   );
 }
 
-function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntry[]; onClose: () => void; onMock: (e: HistoryEntry) => void }) {
+/** The other saved responses from the endpoint of `e` (method, origin and path; the query may differ), newest first. */
+export function sameEndpoint(e: HistoryEntry, all: HistoryEntry[]): HistoryEntry[] {
   const ep = endpoint(e.method, e.url);
-  // the other responses from this endpoint, newest first; the default is the one just before this
-  const others = useMemo(() => all.filter((x) => x.id !== e.id && endpoint(x.method, x.url) === ep).sort((a, b) => b.at - a.at), [all, e.id, ep]);
-  const before = others.find((x) => x.at <= e.at) ?? others[0];
-  const [withId, setWithId] = useState<string>(before?.id ?? "");
-  const other = others.find((x) => x.id === withId);
-  const [tab, setTab] = useState<"compare" | "res" | "req">(other ? "compare" : "res");
+  return all.filter((x) => x.id !== e.id && endpoint(x.method, x.url) === ep).sort((a, b) => b.at - a.at);
+}
+
+/** The Compare tab: `e` against another saved response from its endpoint, by default the one just before it. */
+export function CompareWith({ e, all }: { e: HistoryEntry; all: HistoryEntry[] }) {
+  // not memoized: `all` grows in place as responses arrive
+  const others = sameEndpoint(e, all);
+  const [withId, setWithId] = useState<string | null>(null);
+  // until one is picked, follow the one just before `e`: the history can still be loading, or grow
+  const other = others.find((x) => x.id === withId) ?? others.find((x) => x.at <= e.at) ?? others[0];
   const [older, newer] = other && other.at > e.at ? [e, other] : [other, e];
+
+  if (others.length === 0)
+    return <p className="muted">No other response from {endpoint(e.method, e.url)} yet. Make the request again in the app, and the two show here side by side.</p>;
+  return (
+    <>
+      <label className="hi-with">
+        <span className="muted">Compare with</span>
+        <select className="field" value={other?.id ?? ""} onChange={(ev) => setWithId(ev.target.value)}>
+          {others.map((x) => (
+            <option key={x.id} value={x.id}>
+              {when(x.at)}, {x.status}
+              {x.isMock ? " (mock)" : ""}, {formatBytes(bodySize(x.responseData))}
+              {x.url !== e.url ? `, ${urlPath(x.url)}` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      {older && newer && (
+        <>
+          <p className="muted hi-note">
+            Older {when(older.at)}, newer {when(newer.at)}. Lines marked − are only in the older response, + only in the newer.
+          </p>
+          <Compare older={older} newer={newer} />
+        </>
+      )}
+    </>
+  );
+}
+
+function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntry[]; onClose: () => void; onMock: (e: HistoryEntry) => void }) {
+  const others = sameEndpoint(e, all);
+  const [tab, setTab] = useState<"compare" | "res" | "req">(others.length ? "compare" : "res");
 
   return (
     <div className="detail">
@@ -185,33 +246,7 @@ function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntr
         </button>
       </div>
       <div className="detail-body">
-        {tab === "compare" &&
-          (others.length === 0 ? (
-            <p className="muted">No other response from {ep} yet. Make the request again in the app, and the two show here side by side.</p>
-          ) : (
-            <>
-              <label className="hi-with">
-                <span className="muted">Compare with</span>
-                <select className="field" value={withId} onChange={(ev) => setWithId(ev.target.value)}>
-                  {others.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {when(x.at)}, {x.status}
-                      {x.isMock ? " (mock)" : ""}, {formatBytes(bodySize(x.responseData))}
-                      {x.url !== e.url ? `, ${urlPath(x.url)}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {older && newer && (
-                <>
-                  <p className="muted hi-note">
-                    Older {when(older.at)}, newer {when(newer.at)}. Lines marked − are only in the older response, + only in the newer.
-                  </p>
-                  <Compare older={older} newer={newer} />
-                </>
-              )}
-            </>
-          ))}
+        {tab === "compare" && <CompareWith e={e} all={all} />}
         {tab === "res" && (
           <>
             <StatusLine status={e.status} reason={e.reason} isMock={e.isMock} ms={e.ms} />
@@ -234,12 +269,14 @@ function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntr
   );
 }
 
-/** The last 200 responses of this app, kept across restarts, newest first; pick one to compare it. */
+/** The last `historyLimit` responses of this app, kept across restarts, newest first; pick one to compare it. */
 export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: string; onMock: (e: HistoryEntry) => void }) {
+  const limit = useStore((s) => s.settings.historyLimit);
   const key = appKey(client);
   const v = useVersion(`hist:${key}`);
   const [pickedId, setPickedId] = useState<string | null>(null);
-  const { cols, handle } = useSplit("hist", 0.5);
+  const { split, handle } = useSplit("hist", 0.5);
+  const { header, cells, minWidth } = useColumns("hist", COLUMNS, { height: ROW + 4, headClass: "nt-row", minGrow: 300 });
   useEffect(() => {
     void loadHistory(key);
   }, [key]);
@@ -266,7 +303,7 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
       <div className="state">
         <div className="empty">
           <strong>No history yet</strong>
-          <p>Every response the app gets is kept here, the last {HISTORY_LIMIT}, even after quokka restarts. Pick one to compare it with an earlier response from the same endpoint.</p>
+          <p>Every response the app gets is kept here, the last {limit}, even after quokka restarts. Pick one to compare it with an earlier response from the same endpoint.</p>
         </div>
       </div>
     );
@@ -275,7 +312,7 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
     <div className="pane">
       <div className="hi-bar">
         <span className="muted">
-          {rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} of the last {HISTORY_LIMIT} responses, kept on disk
+          {rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} of the last {limit} responses, kept on disk
         </span>
         <button
           type="button"
@@ -290,34 +327,17 @@ export function HistoryView({ client, q, onMock }: { client: ClientInfo; q: stri
           Delete history
         </button>
       </div>
-      <div className="split" style={{ gridTemplateColumns: picked ? cols : "minmax(0, 1fr)" }}>
+      <div {...split(!!picked)}>
         <VirtualList
           count={rows.length}
           rowHeight={ROW}
-          minWidth={LIST_MIN}
-          header={
-            <div className="vhead nt-row" style={{ height: ROW + 4 }}>
-              <span className="hi-when">Time</span>
-              <span className="nt-m">Method</span>
-              <span className="nt-st">Status</span>
-              <span className="grow">URL</span>
-              <span className="nt-size">Size</span>
-              <span className="nt-dur">Time</span>
-            </div>
-          }
+          minWidth={minWidth}
+          header={header}
           render={(i) => {
             const r = rows[i];
             return (
               <div key={r.id} className={`vrow nt-row${r.status >= 400 ? " nt-fail" : ""}`} style={{ height: ROW }} aria-selected={r.id === pickedId} onClick={() => setPickedId(r.id === pickedId ? null : r.id)}>
-                <span className="hi-when">{when(r.at)}</span>
-                <span className={`nt-m m-${r.method.toLowerCase()}`}>{r.method}</span>
-                <span className={`nt-st ${statusClass(r.status)}`}>{r.status}</span>
-                <span className="grow" title={r.url}>
-                  {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
-                  {r.url}
-                </span>
-                <span className="nt-size">{formatBytes(bodySize(r.responseData))}</span>
-                <span className="nt-dur">{r.ms != null ? `${r.ms} ms` : ""}</span>
+                {cells(r)}
               </div>
             );
           }}

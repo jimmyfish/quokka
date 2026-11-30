@@ -16,6 +16,9 @@ fn insecure_default() -> u16 {
 fn secure_default() -> u16 {
     9088
 }
+fn history_default() -> usize {
+    crate::appdata::HISTORY_DEFAULT
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -33,6 +36,9 @@ pub struct Settings {
     /// Full path to adb; empty means look in ANDROID_HOME, the usual SDK folders, Homebrew and PATH.
     #[serde(default)]
     pub adb_path: String,
+    /// Responses kept per app in its history file; clamped to `appdata::HISTORY_MIN..=HISTORY_MAX` when used.
+    #[serde(default = "history_default")]
+    pub history_limit: usize,
     #[serde(flatten)]
     pub ui: Map<String, Value>,
 }

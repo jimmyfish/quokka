@@ -1,0 +1,88 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's rail and sidebar, kept · signature: the request detail docking right or below, one global toggle, the split remembered per orientation · states: sidebar shown, sidebar hidden, detail right, detail bottom, nothing picked, server listening, server not listening
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, two icon buttons beside Settings, on purpose: a layout toggle belongs where the window chrome is, as in Xcode and VS Code */
+/* Hallmark · dismissed F21 · h4 under the work-head h1 is the existing detail-body recipe in src/styles.css, kept for fidelity */
+/* Preview only. Port on approval: strip, panel, rail and server card into src/App.css; the row split into
+ * src/styles.css beside .split-handle (shared kit, used by Network, History and Plugin Console). */
+
+/* ---------- preview frame: the state picker above the app, not part of the product ---------- */
+html, body { height: 100%; }
+.pv { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
+.pv-bar {
+  display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-md);
+  border-bottom: 1px solid var(--color-rule); background: var(--color-paper); font-size: var(--text-sm); color: var(--color-muted);
+}
+.pv-bar strong { color: var(--color-ink); font-weight: 600; }
+.pv-bar .pv-hint { margin-left: auto; }
+.pv-app { min-height: 0; }
+.pv-app > .app { height: 100%; }
+
+/* ---------- 1. strip: the two layout toggles, grouped, left of Settings ---------- */
+.strip-layout { display: flex; align-items: center; gap: var(--space-3xs); padding-right: var(--space-2xs); margin-right: var(--space-2xs); border-right: 1px solid var(--color-edge-soft); }
+.strip-layout .icon-btn[aria-pressed="true"] { background: var(--color-paper); color: var(--color-ink); }
+.strip-layout .icon-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
+
+/* ---------- 2. hide sidebar: the panel drops its first column; the rail stays as the way back ---------- */
+.app[data-sidebar="hidden"] .panel { grid-template-columns: minmax(0, 1fr) !important; }
+.app[data-sidebar="hidden"] .sidebar { display: none; }
+/* the rail's tree button reads as "off" while the tree is hidden, still clickable to bring it back */
+.app[data-sidebar="hidden"] .rail-item[data-rail="tree"][aria-current="page"] { background: transparent; color: var(--color-link); box-shadow: inset 0 0 0 1px var(--color-edge-soft); }
+
+/* ---------- 3. flip: every list and detail split docks its detail below (one global setting) ---------- */
+.split.split--rows { grid-template-columns: minmax(0, 1fr) !important; }
+.split--rows > .split-handle { cursor: row-resize; }
+.split--rows > .split-handle::after { inset: -3px 0; }
+/* below, the detail is wide and short: headers and body sit side by side instead of stacked */
+.split--rows .detail-body { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-lg); align-content: start; }
+.split--rows .detail-body h4 { margin-top: 0; }
+
+/* ---------- 4. server state: out of the strip, pinned to the rail's foot (replaces .srv-pill) ---------- */
+/* the icon carries the state twice, in shape and colour: radio waves while both ports listen, an alert when one could not open */
+.rail-srv-wrap { margin-top: auto; display: grid; place-items: center; }
+.rail-srv { height: auto; min-height: 34px; padding: var(--space-2xs) 0; gap: var(--space-3xs); color: var(--color-ok); }
+.rail-srv:hover { color: var(--color-ok); }
+.rail-srv--err, .rail-srv--err:hover { color: var(--color-error); }
+.rail-srv-n { font: 600 var(--text-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.rail-srv:focus-visible { transition: none; }
+
+/* ---------- 5. the server card: click the rail item to see what is there; hover only names the click ---------- */
+/* a native popover in the top layer: toggled by popovertarget, closed by Escape or a click outside, with no script.
+ * Fixed to the window's bottom left, beside the rail's foot, where the icon sits. */
+.srv-pop { position: fixed; inset: auto auto var(--space-xs) 48px; margin: 0; padding: 0; border: none; background: transparent; color: inherit; overflow: visible; }
+.rail-srv[aria-expanded="true"] { background: var(--color-paper-3); }
+.srv-card {
+  width: 320px; padding: var(--space-sm); border-radius: 10px; background: var(--color-paper); color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow); font-size: var(--text-sm); line-height: 1.4;
+}
+.srv-card-head { display: flex; align-items: baseline; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.srv-card-head strong { font-size: var(--text-md); font-weight: 600; }
+.srv-state { margin-left: auto; font-weight: 600; color: var(--color-ok); }
+.srv-state--err { color: var(--color-error); }
+.srv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.srv-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--space-xs); align-items: start; }
+.srv-list li > .ico { margin-top: 1px; }
+.srv-list .ok > .ico { color: var(--color-ok); }
+.srv-list .warn > .ico { color: var(--color-warn); }
+.srv-list .err > .ico { color: var(--color-error); }
+.srv-list .v { color: var(--color-muted); font: var(--text-sm) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-list .why { display: block; color: var(--color-error); font: var(--text-xs) var(--font-mono); }
+.srv-sub { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.srv-label { margin-bottom: var(--space-2xs); color: var(--color-muted); }
+.srv-apps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); }
+.srv-apps li { display: flex; align-items: baseline; gap: var(--space-xs); min-width: 0; }
+.srv-apps .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-apps .since { margin-left: auto; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-foot { display: flex; align-items: baseline; gap: var(--space-2xs); margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: 1px solid var(--color-rule); }
+.srv-foot .link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* ---------- the preview's rows are focusable, as the real VirtualList rows will be ---------- */
+/* VirtualList's minWidth: a narrow list scrolls sideways instead of dropping the path column */
+.pv .vlist > .vhead, .pv .vlist > .vrow { min-width: 880px; }
+.vrow:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.nt-row .st-2 { color: var(--st-2); } .nt-row .st-3 { color: var(--st-3); } .nt-row .st-4 { color: var(--st-4); } .nt-row .st-5 { color: var(--st-5); }
+.nt-row .m-get { color: var(--m-get); } .nt-row .m-post { color: var(--m-post); } .nt-row .m-delete { color: var(--m-delete); } .nt-row .m-put { color: var(--m-put); }
+
+@media (prefers-reduced-motion: reduce) {
+  .strip-layout .icon-btn { transition: none; }
+}

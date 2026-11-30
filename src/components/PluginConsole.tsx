@@ -29,7 +29,7 @@ export function PluginConsole({ client, plugin }: { client: ClientInfo; plugin: 
   const [params, setParams] = useState("{}");
   const [result, setResult] = useState<{ ok: boolean; value: unknown; ms: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const { cols, handle } = useSplit("console", 0.5);
+  const { split, handle } = useSplit("console", 0.5);
 
   const t = q.trim().toLowerCase();
   const rows = t ? list.filter((m) => m.method.toLowerCase().includes(t) || JSON.stringify(m.params).toLowerCase().includes(t)) : list;
@@ -118,7 +118,7 @@ export function PluginConsole({ client, plugin }: { client: ClientInfo; plugin: 
           </div>
         </div>
       ) : (
-        <div className="split" style={{ gridTemplateColumns: picked ? cols : "minmax(0, 1fr)" }}>
+        <div {...split(!!picked)}>
           <VirtualList
             count={rows.length}
             rowHeight={ROW}

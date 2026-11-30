@@ -1,0 +1,37 @@
+/* ServerCard.tsx: the server's state at the rail's foot, and the card its click opens. */
+.srv-wrap { margin-top: auto; display: grid; place-items: center; }
+/* .rail-item comes from App.css: doubled class so these win on specificity, not on bundle order */
+.rail-item.rail-srv { height: auto; min-height: 34px; padding: var(--space-2xs) 0; gap: var(--space-3xs); color: var(--color-ok); }
+.rail-item.rail-srv:hover { color: var(--color-ok); }
+.rail-item.rail-srv--err, .rail-item.rail-srv--err:hover { color: var(--color-error); }
+.rail-item.rail-srv--idle, .rail-item.rail-srv--idle:hover { color: var(--color-muted); }
+.srv-wrap:has(.srv-pop:popover-open) .rail-item.rail-srv { background: var(--color-paper-3); }
+.rail-srv-n { font: 600 var(--text-xs)/1 var(--font-ui); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+
+/* a native popover in the top layer, fixed to the window's bottom left beside the rail's foot */
+.srv-pop { position: fixed; inset: auto auto var(--space-xs) 48px; margin: 0; padding: 0; border: none; background: transparent; color: inherit; overflow: visible; }
+.srv-card {
+  width: 320px; padding: var(--space-sm); border-radius: 10px; background: var(--color-paper); color: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow); font-size: var(--text-sm); line-height: 1.4;
+}
+.srv-card-head { display: flex; align-items: baseline; gap: var(--space-xs); margin-bottom: var(--space-sm); }
+.srv-card-head strong { font-size: var(--text-md); font-weight: 600; }
+.srv-state { margin-left: auto; font-weight: 600; color: var(--color-ok); }
+.srv-state--err { color: var(--color-error); }
+.srv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.srv-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: var(--space-xs); align-items: start; }
+.srv-list li > .ico { margin-top: 1px; }
+.srv-list .ok > .ico { color: var(--color-ok); }
+.srv-list .warn > .ico { color: var(--color-warn); }
+.srv-list .err > .ico { color: var(--color-error); }
+.srv-list .v { color: var(--color-muted); font: var(--text-sm) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-list .why { display: block; color: var(--color-error); font: var(--text-xs) var(--font-mono); overflow-wrap: anywhere; }
+.srv-list .warn .why { color: var(--color-muted); }
+.srv-sub { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
+.srv-label { margin-bottom: var(--space-2xs); color: var(--color-muted); }
+.srv-apps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); max-height: 160px; overflow: auto; }
+.srv-apps li { display: flex; align-items: baseline; gap: var(--space-xs); min-width: 0; }
+.srv-apps .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-apps .since { margin-left: auto; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-foot { display: flex; align-items: baseline; gap: var(--space-2xs); margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: 1px solid var(--color-rule); }
+.srv-foot .link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

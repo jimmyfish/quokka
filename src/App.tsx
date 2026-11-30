@@ -13,9 +13,10 @@ import { ProfilerPane } from "./components/ProfilerPane";
 import { PluginConsole } from "./components/PluginConsole";
 import { ConnectionsPane } from "./components/ConnectionsPane";
 import { WorkHead } from "./components/WorkHead";
+import { ServerCard } from "./components/ServerCard";
 import { pluginMeta } from "./lib/plugins";
 import { DEFAULT_SCHEME, findScheme, isDark, schemeTokens } from "./lib/themes";
-import { Cable, ListTree, Settings2, ico, icoLg } from "./components/Icon";
+import { Cable, ListTree, PanelBottom, PanelLeft, PanelRight, Settings2, ico, icoLg } from "./components/Icon";
 
 const SIDEBAR_DEFAULT = 280;
 const SIDEBAR_MIN = 220;
@@ -74,27 +75,30 @@ function useTypeTokens() {
   }, [s.fontUi, s.fontTable, s.fontMono, s.fontSizeUi, s.fontSizeTable, s.fontSizeCode]);
 }
 
-/** Title strip: the server's state, beside the native traffic lights. Drag it to move the window. */
+/** Title strip: the layout toggles and Settings, right of the native traffic lights. Drag it to move the window. */
 function AppStrip() {
-  const status = useStore((s) => s.status);
-  const clients = useStore((s) => s.clients.length);
   const settingsOpen = useStore((s) => s.modal?.kind === "settings");
+  const sidebarShown = useStore((s) => !s.settings.sidebarHidden);
+  const bottom = useStore((s) => !!s.settings.detailBottom);
   const st = useStore.getState();
-  const err = status && (status.errors.length > 0 || !status.listening);
   return (
     <div className="app-strip" data-tauri-drag-region>
-      <span className="strip-name" data-tauri-drag-region>
-        quokka
-      </span>
-      <button type="button" className={`srv-pill${err ? " srv-pill--err" : ""}`} onClick={() => st.select({ kind: "connections" })} title="Connections">
-        <span className={`dot ${!status ? "" : err ? "err" : "ok"}`} />
-        {!status
-          ? "Starting"
-          : err
-            ? "Not listening"
-            : `Listening on ${status.insecurePort} · ${status.securePort}${clients ? ` · ${clients} app${clients > 1 ? "s" : ""}` : ""}`}
-      </button>
       <div className="strip-end">
+        <div className="strip-layout" role="group" aria-label="Layout">
+          <button
+            type="button"
+            className="icon-btn"
+            title="Sidebar  ⌘\"
+            aria-label={sidebarShown ? "Hide sidebar" : "Show sidebar"}
+            aria-pressed={sidebarShown}
+            onClick={() => void st.setSettings({ sidebarHidden: sidebarShown })}
+          >
+            <PanelLeft {...ico} />
+          </button>
+          <button type="button" className="icon-btn" title="Detail at bottom  ⇧⌘L" aria-label="Detail at bottom" aria-pressed={bottom} onClick={() => void st.setSettings({ detailBottom: !bottom })}>
+            {bottom ? <PanelBottom {...ico} /> : <PanelRight {...ico} />}
+          </button>
+        </div>
         <button type="button" className="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" aria-expanded={settingsOpen} onClick={() => st.openModal({ kind: "settings" })}>
           <Settings2 {...ico} />
         </button>
@@ -191,6 +195,24 @@ export default function App() {
     void useStore.getState().init();
   }, []);
 
+  // On macOS the View menu owns ⌘\ and ⇧⌘L (lib.rs); elsewhere there is no app menu, so the keys are caught here.
+  useEffect(() => {
+    if (/Mac/.test(navigator.platform)) return;
+    const on = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const s = useStore.getState();
+      if (e.key === "\\" && !e.shiftKey) {
+        e.preventDefault();
+        void s.setSettings({ sidebarHidden: !s.settings.sidebarHidden });
+      } else if (e.shiftKey && e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        void s.setSettings({ detailBottom: !s.settings.detailBottom });
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     if (settings.compact) root.dataset.density = "compact";
@@ -220,9 +242,10 @@ export default function App() {
 
   if (!loaded) return <div className="boot" />;
   const onConnections = sel?.kind === "connections";
+  const sidebarHidden = !!settings.sidebarHidden;
 
   return (
-    <div className="app">
+    <div className="app" data-sidebar={sidebarHidden ? "hidden" : undefined}>
       <AppStrip />
       <nav className="rail" aria-label="Sections">
         <button
@@ -233,6 +256,8 @@ export default function App() {
           aria-current={!onConnections ? "page" : undefined}
           onClick={() => {
             const s = useStore.getState();
+            // the rail is the way back to a hidden sidebar
+            if (s.settings.sidebarHidden) void s.setSettings({ sidebarHidden: false });
             if (s.selection?.kind === "connections") {
               s.select(null);
               autoSelect();
@@ -244,9 +269,10 @@ export default function App() {
         <button type="button" className="rail-item" aria-label="Connections" title="Connections" aria-current={onConnections ? "page" : undefined} onClick={() => useStore.getState().select({ kind: "connections" })}>
           <Cable {...icoLg} />
         </button>
+        <ServerCard />
       </nav>
-      <div className="panel" style={{ gridTemplateColumns: `${width}px minmax(0, 1fr)` }}>
-        <Sidebar onResizeStart={startResize} />
+      <div className="panel" style={{ gridTemplateColumns: sidebarHidden ? "minmax(0, 1fr)" : `${width}px minmax(0, 1fr)` }}>
+        {!sidebarHidden && <Sidebar onResizeStart={startResize} />}
         <main className="work">
           <Work />
         </main>

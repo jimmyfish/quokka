@@ -1,0 +1,12 @@
+/* useColumns.tsx: table headers the user moves, resizes, shows and hides. */
+.vhead.col-head > .col-cell { position: relative; cursor: grab; }
+body.col-moving, body.col-moving * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.vhead.col-head > .col-dragging { opacity: 0.45; }
+.vhead.col-head > .col-drop { box-shadow: inset 2px 0 0 var(--color-accent); }
+.vhead.col-head > .col-drop-end { box-shadow: inset -2px 0 0 var(--color-accent); }
+.col-grip { position: absolute; top: 4px; bottom: 4px; right: 0; width: 7px; cursor: col-resize; border-right: 2px solid transparent; }
+.col-grip:hover, .col-grip.on { border-right-color: var(--color-accent); }
+.vhead.col-head > .col-cell:hover .col-grip:not(:hover):not(.on) { border-right-color: var(--color-rule); }
+.menu.col-menu { position: fixed; top: auto; right: auto; font: var(--text-sm) var(--font-ui); color: var(--color-ink); cursor: default; }
+.menu.col-menu button:disabled { color: var(--color-muted); }
+.col-check { display: inline-flex; width: 16px; }

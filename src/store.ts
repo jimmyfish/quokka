@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
 import { api, appKey } from "./lib/api";
-import { loadHistory, recordResponse } from "./lib/history";
+import { HISTORY_DEFAULT, loadHistory, recordResponse, setHistoryLimit } from "./lib/history";
 import { syncMocks } from "./lib/mocks";
 import { stopRecording } from "./lib/profile";
 import { listenData } from "./lib/data";
@@ -33,7 +33,7 @@ interface State {
   toggle(key: string): void;
 }
 
-const DEFAULTS: Settings = { insecurePort: 9089, securePort: 9088, enableAndroid: true, enableIos: true, adbPath: "" };
+const DEFAULTS: Settings = { insecurePort: 9089, securePort: 9088, enableAndroid: true, enableIos: true, adbPath: "", historyLimit: HISTORY_DEFAULT };
 
 /** Plugins started on each connection: `${client}@${connectedAt}` → plugin ids sent `init`. */
 const started = new Map<string, Set<string>>();
@@ -104,6 +104,7 @@ export const useStore = create<State>((set, get) => ({
       api.connectionLog().catch(() => []),
     ]);
     set({ settings: { ...DEFAULTS, ...settings }, status, devices, clients, records, loaded: true });
+    setHistoryLimit(get().settings.historyLimit);
     onClients(clients);
     autoSelect();
 
@@ -131,6 +132,8 @@ export const useStore = create<State>((set, get) => ({
     void listen<ServerStatus>("server:status", (e) => set({ status: e.payload }));
     void listen("menu:settings", () => get().openModal({ kind: "settings" }));
     void listen("menu:about", () => get().openModal({ kind: "about" }));
+    void listen("menu:toggle-sidebar", () => void get().setSettings({ sidebarHidden: !get().settings.sidebarHidden }));
+    void listen("menu:flip-detail", () => void get().setSettings({ detailBottom: !get().settings.detailBottom }));
     // the server starts after the window: catch its status if the event came first
     window.setTimeout(() => void api.serverStatus().then((status) => set({ status })).catch(() => {}), 1500);
 
@@ -155,6 +158,7 @@ export const useStore = create<State>((set, get) => ({
   async setSettings(patch) {
     const settings = { ...get().settings, ...patch };
     set({ settings });
+    if (patch.historyLimit != null) setHistoryLimit(patch.historyLimit);
     try {
       await api.saveSettings(settings);
     } catch (e) {
