@@ -3,6 +3,7 @@ export {
   Activity,
   Apple,
   ArrowDownToLine,
+  ArrowLeft,
   Bot,
   Braces,
   Bug,

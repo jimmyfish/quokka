@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { SavedProfile } from "./profile";
 import type { ClientInfo, ConnRecord, DeviceInfo, HistoryEntry, Mock, ProfileSample, ServerStatus, Settings } from "../types";
 
 export const api = {
@@ -24,6 +25,10 @@ export const api = {
   historyClear: (app: string) => invoke<void>("history_clear", { app }),
   mocksLoad: (app: string) => invoke<Mock[]>("mocks_load", { app }),
   mocksSave: (app: string, mocks: Mock[]) => invoke<void>("mocks_save", { app, mocks }),
+  profilesSave: (app: string, profile: SavedProfile) => invoke<void>("profiles_save", { app, profile }),
+  profilesList: (app: string) => invoke<SavedProfile[]>("profiles_list", { app }),
+  profilesLoad: (app: string, id: string) => invoke<SavedProfile>("profiles_load", { app, id }),
+  profilesDelete: (app: string, id: string) => invoke<void>("profiles_delete", { app, id }),
   profileSample: (client: string, memory: boolean, frames: boolean) => invoke<ProfileSample>("profile_sample", { client, memory, frames }),
 };
 

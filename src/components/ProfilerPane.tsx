@@ -1,9 +1,29 @@
 import "./ProfilerPane.css";
+import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { api, appKey, errText } from "../lib/api";
 import { useVersion } from "../lib/data";
-import { clearRecording, MAX_POINTS, recording, startRecording, stopRecording, type Point } from "../lib/profile";
+import {
+  clearRecording,
+  deleteProfile,
+  loadProfile,
+  loadProfiles,
+  MAX_POINTS,
+  pointStats,
+  PROFILES_MAX,
+  recording,
+  recordingCsv,
+  recordingJson,
+  savedProfiles,
+  startRecording,
+  stopRecording,
+  type Point,
+  type ProfileMeta,
+  type SavedProfile,
+} from "../lib/profile";
+import { useStore } from "../store";
 import type { ClientInfo } from "../types";
-import { Circle, Eraser, Square, ico } from "./Icon";
+import { ArrowLeft, Circle, Download, Eraser, Square, Trash2, ico } from "./Icon";
 
 type Series = { key: string; label: string; color: string; get: (p: Point) => number | undefined };
 
@@ -224,31 +244,33 @@ function Chart({
 const pct = (v: number) => `${v < 10 ? v.toFixed(1) : Math.round(v)}%`;
 const mbf = (v: number) => (v >= 1024 ? `${(v / 1024).toFixed(2)} GB` : `${v < 10 ? v.toFixed(1) : Math.round(v)} MB`);
 const int = (v: number) => String(Math.round(v));
+const when = (ms: number) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-function stats(points: Point[], get: (p: Point) => number | undefined) {
-  const vals = points.map(get).filter((v): v is number => v != null);
-  if (!vals.length) return null;
-  return { now: vals[vals.length - 1], avg: vals.reduce((a, b) => a + b, 0) / vals.length, peak: Math.max(...vals) };
+/** Saves a recording to a file the user picks: CSV, or JSON when the name ends in .json. */
+async function exportPoints(points: Point[], meta: ProfileMeta, cores: number | null, at: number) {
+  if (!points.length) return;
+  const stamp = new Date(at).toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const path = await save({
+    defaultPath: `${meta.app.replace(/[^\w.-]+/g, "-")}-profile-${stamp}.csv`,
+    filters: [
+      { name: "CSV", extensions: ["csv"] },
+      { name: "JSON", extensions: ["json"] },
+    ],
+  });
+  if (!path) return;
+  try {
+    await api.writeTextFile(path, /\.json$/i.test(path) ? recordingJson(points, meta, cores) : recordingCsv(points));
+    useStore.getState().flash("Profile exported");
+  } catch (e) {
+    useStore.getState().flash(errText(e));
+  }
 }
 
-/** The app's CPU, memory, frames and threads over time, read from the device (not from the SDK). */
-export function ProfilerPane({ client }: { client: ClientInfo }) {
-  useVersion(`prof:${client.id}`);
+/** The summary table and the charts for one recording: the live one, or a saved one from the History tab. */
+function ProfileBody({ points, cores }: { points: Point[]; cores?: number | null }) {
   const [hover, setHover] = useState<number | null>(null);
-  const r = recording(client.id);
-  const points = r?.points ?? [];
-  const running = !!r?.running;
-  const last = points[points.length - 1];
-  const android = client.os === "Android";
   const hasMem = points.some((p) => p.total != null);
   const hasFrames = points.some((p) => p.frames != null);
-  const cores = r?.last?.cores;
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [running]);
 
   const cpu: Series[] = useMemo(() => [{ key: "cpu", label: "CPU", color: "var(--viz-1)", get: (p) => p.cpu }], []);
   const mem: Series[] = useMemo(
@@ -273,101 +295,275 @@ export function ProfilerPane({ client }: { client: ClientInfo }) {
   const threads: Series[] = useMemo(() => [{ key: "threads", label: "Threads", color: "var(--viz-1)", get: (p) => p.threads }], []);
 
   const rows = [
-    { label: "CPU", s: stats(points, (p) => p.cpu), fmt: pct },
-    { label: hasMem ? "Memory (PSS)" : "Memory (resident)", s: stats(points, (p) => (hasMem ? p.total : p.rss)), fmt: mbf },
-    ...(hasMem ? [{ label: "Java heap", s: stats(points, (p) => p.java), fmt: mbf }, { label: "Native heap", s: stats(points, (p) => p.native), fmt: mbf }] : []),
-    { label: "Threads", s: stats(points, (p) => p.threads), fmt: int },
+    { label: "CPU", s: pointStats(points, (p) => p.cpu), fmt: pct },
+    { label: hasMem ? "Memory (PSS)" : "Memory (resident)", s: pointStats(points, (p) => (hasMem ? p.total : p.rss)), fmt: mbf },
+    ...(hasMem ? [{ label: "Java heap", s: pointStats(points, (p) => p.java), fmt: mbf }, { label: "Native heap", s: pointStats(points, (p) => p.native), fmt: mbf }] : []),
+    { label: "Threads", s: pointStats(points, (p) => p.threads), fmt: int },
     ...(hasFrames
       ? [
-          { label: "Frames a second", s: stats(points, (p) => p.frames), fmt: int },
-          { label: "Janky frames", s: stats(points, (p) => (p.frames ? ((p.janky ?? 0) / p.frames) * 100 : undefined)), fmt: pct },
+          { label: "Frames a second", s: pointStats(points, (p) => p.frames), fmt: int },
+          { label: "Janky frames", s: pointStats(points, (p) => (p.frames ? ((p.janky ?? 0) / p.frames) * 100 : undefined)), fmt: pct },
         ]
       : []),
   ];
 
   return (
-    <div className="pane">
+    <div className="pf-body">
+      <table className="tbl pf-sum">
+        <thead>
+          <tr>
+            <th />
+            <th className="num">Last</th>
+            <th className="num">Average</th>
+            <th className="num">Peak</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((x) => (
+            <tr key={x.label}>
+              <td>{x.label}</td>
+              <td className="num">{x.s ? x.fmt(x.s.now) : "–"}</td>
+              <td className="num">{x.s ? x.fmt(x.s.avg) : "–"}</td>
+              <td className="num">{x.s ? x.fmt(x.s.peak) : "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Chart title="CPU" note={cores ? `share of all ${cores} core${cores === 1 ? "" : "s"}` : undefined} points={points} series={cpu} kind="area" floor={10} fmt={pct} hover={hover} setHover={setHover} />
+      <Chart title="Memory" note={hasMem ? "proportional set size" : "resident size"} points={points} series={mem} kind="area" floor={16} fmt={mbf} hover={hover} setHover={setHover} />
+      {hasFrames && (
+        <Chart
+          title="Frames"
+          note="drawn each second"
+          points={points}
+          series={frames}
+          kind="bars"
+          floor={10}
+          fmt={int}
+          hover={hover}
+          setHover={setHover}
+          extra={(p) => (p.p90 != null && p.frames ? `90% under ${p.p90} ms` : null)}
+        />
+      )}
+      <Chart title="Threads" points={points} series={threads} kind="line" floor={10} fmt={int} hover={hover} setHover={setHover} />
+      <p className="muted pf-foot">For method traces and heap dumps, use Android Studio’s profiler or Instruments: they need a debugger attached, which quokka doesn’t do.</p>
+    </div>
+  );
+}
+
+/** One saved recording, opened from the list. */
+function SavedView({ appKey: key, prof, back }: { appKey: string; prof: SavedProfile; back: () => void }) {
+  const points = prof.points ?? [];
+  return (
+    <>
       <div className="pane-bar">
-        {running ? (
-          <button type="button" className="btn" onClick={() => stopRecording(client.id)}>
-            <Square {...ico} className="ico pf-stop" />
-            Stop
-          </button>
-        ) : (
-          <button type="button" className="btn btn--primary" onClick={() => startRecording(client.id)}>
-            <Circle {...ico} />
-            {points.length ? "Resume" : "Record"}
-          </button>
-        )}
-        <button type="button" className="icon-btn" title="Clear" aria-label="Clear" disabled={!points.length} onClick={() => clearRecording(client.id)}>
-          <Eraser {...ico} />
+        <button type="button" className="icon-btn" title="Back to the list" aria-label="Back to the list" onClick={back}>
+          <ArrowLeft {...ico} />
         </button>
-        <span className="pf-state">
-          {r?.error ? (
-            <span className="pf-err">{r.error}</span>
-          ) : running && last && !last.running ? (
-            <span className="pf-err">{client.app} is not running</span>
-          ) : running ? (
-            <span className="muted">Recording for {clock(now - (r?.startedAt ?? now))}</span>
-          ) : points.length ? (
-            <span className="muted">Stopped</span>
-          ) : null}
+        <span className="pf-title">
+          <strong>{when(prof.startedAt)}</strong>
+          <span className="muted">
+            {clock(prof.endedAt - prof.startedAt)} on {prof.device}
+          </span>
         </span>
+        <button type="button" className="icon-btn" title="Export as CSV or JSON" aria-label="Export" disabled={!points.length} onClick={() => void exportPoints(points, prof, prof.cores, prof.startedAt)}>
+          <Download {...ico} />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          title="Delete this recording"
+          aria-label="Delete this recording"
+          onClick={() => {
+            if (!window.confirm(`Delete the recording from ${when(prof.startedAt)}?`)) return;
+            deleteProfile(key, prof.id).then(back, (e) => useStore.getState().flash(errText(e)));
+          }}
+        >
+          <Trash2 {...ico} />
+        </button>
         <span className="count">
-          {points.length} sample{points.length === 1 ? "" : "s"}, the last {MAX_POINTS / 60} minutes kept
+          {points.length} sample{points.length === 1 ? "" : "s"}
         </span>
       </div>
-      {points.length === 0 ? (
+      {points.length ? (
+        <ProfileBody points={points} cores={prof.cores} />
+      ) : (
+        <div className="state">
+          <div className="empty">This recording has no samples</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The History tab: this app's saved recordings, newest first, across connections and restarts. */
+function ProfileHistory({ client }: { client: ClientInfo }) {
+  const key = appKey(client);
+  useVersion(`profs:${key}`);
+  useVersion(`prof:${client.id}`);
+  const list = savedProfiles(key);
+  const live = recording(client.id);
+  const [open, setOpen] = useState<SavedProfile | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const pick = (p: SavedProfile) => {
+    setBusy(p.id);
+    loadProfile(key, p.id)
+      .then(setOpen, (e) => useStore.getState().flash(errText(e)))
+      .finally(() => setBusy(null));
+  };
+
+  if (open) return <SavedView appKey={key} prof={open} back={() => setOpen(null)} />;
+  return (
+    <>
+      <div className="pane-bar">
+        <span className="muted pf-state">Recordings are saved when they stop, and every 30 seconds while they run.</span>
+        <span className="count">
+          {list?.length ?? 0} saved, the newest {PROFILES_MAX} kept
+        </span>
+      </div>
+      {!list ? null : list.length === 0 ? (
         <div className="state">
           <div className="empty">
-            <strong>Profile {client.app}</strong>
-            <p>
-              Records CPU, memory{android ? ", frames" : ""} and threads once a second, read from the {android ? "device with adb (/proc, dumpsys meminfo and gfxinfo)" : "simulator’s process"}. It keeps recording
-              while you look at other panes. {android ? "Frame stats reset each second (dumpsys gfxinfo reset)." : ""}
-            </p>
+            <strong>No saved recordings</strong>
+            <p>Record in the Live tab: each recording of {client.app} shows up here.</p>
           </div>
         </div>
       ) : (
-        <div className="pf-body">
-          <table className="tbl pf-sum">
+        <div className="tbl-wrap">
+          <table className="tbl pf-hist">
             <thead>
               <tr>
-                <th />
-                <th className="num">Now</th>
-                <th className="num">Average</th>
-                <th className="num">Peak</th>
+                <th>Started</th>
+                <th className="num">Length</th>
+                <th>Device</th>
+                <th className="num">Samples</th>
+                <th className="num">Avg CPU</th>
+                <th className="num">Peak CPU</th>
+                <th className="num">Peak memory</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((x) => (
-                <tr key={x.label}>
-                  <td>{x.label}</td>
-                  <td className="num">{x.s ? x.fmt(x.s.now) : "–"}</td>
-                  <td className="num">{x.s ? x.fmt(x.s.avg) : "–"}</td>
-                  <td className="num">{x.s ? x.fmt(x.s.peak) : "–"}</td>
+              {list.map((p) => (
+                <tr
+                  key={p.id}
+                  tabIndex={0}
+                  aria-busy={busy === p.id}
+                  onClick={() => pick(p)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" && e.key !== " ") return;
+                    e.preventDefault();
+                    pick(p);
+                  }}
+                >
+                  <td>
+                    {when(p.startedAt)}
+                    {live?.running && live.id === p.id && <span className="pill pf-live">recording</span>}
+                  </td>
+                  <td className="num">{clock(p.endedAt - p.startedAt)}</td>
+                  <td>{p.device}</td>
+                  <td className="num">{p.samples}</td>
+                  <td className="num">{p.avgCpu == null ? "–" : pct(p.avgCpu)}</td>
+                  <td className="num">{p.peakCpu == null ? "–" : pct(p.peakCpu)}</td>
+                  <td className="num">{p.peakMem == null ? "–" : mbf(p.peakMem)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <Chart title="CPU" note={cores ? `share of all ${cores} core${cores === 1 ? "" : "s"}` : undefined} points={points} series={cpu} kind="area" floor={10} fmt={pct} hover={hover} setHover={setHover} />
-          <Chart title="Memory" note={hasMem ? "proportional set size" : "resident size"} points={points} series={mem} kind="area" floor={16} fmt={mbf} hover={hover} setHover={setHover} />
-          {hasFrames && (
-            <Chart
-              title="Frames"
-              note="drawn each second"
-              points={points}
-              series={frames}
-              kind="bars"
-              floor={10}
-              fmt={int}
-              hover={hover}
-              setHover={setHover}
-              extra={(p) => (p.p90 != null && p.frames ? `90% under ${p.p90} ms` : null)}
-            />
-          )}
-          <Chart title="Threads" points={points} series={threads} kind="line" floor={10} fmt={int} hover={hover} setHover={setHover} />
-          <p className="muted pf-foot">For method traces and heap dumps, use Android Studio’s profiler or Instruments: they need a debugger attached, which quokka doesn’t do.</p>
         </div>
+      )}
+    </>
+  );
+}
+
+/** The app's CPU, memory, frames and threads over time, read from the device (not from the SDK). */
+export function ProfilerPane({ client }: { client: ClientInfo }) {
+  useVersion(`prof:${client.id}`);
+  const key = appKey(client);
+  useVersion(`profs:${key}`);
+  useEffect(() => void loadProfiles(key), [key]);
+  const [tab, setTab] = useState<"live" | "history">("live");
+  const r = recording(client.id);
+  const points = r?.points ?? [];
+  const running = !!r?.running;
+  const last = points[points.length - 1];
+  const android = client.os === "Android";
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!running) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [running]);
+
+  return (
+    <div className="pane">
+      <div className="subtabs">
+        <button type="button" className="subtab" aria-pressed={tab === "live"} onClick={() => setTab("live")}>
+          Live
+        </button>
+        <button type="button" className="subtab" aria-pressed={tab === "history"} onClick={() => setTab("history")}>
+          History
+          {savedProfiles(key) && <span className="n">{savedProfiles(key)?.length}</span>}
+        </button>
+      </div>
+      {tab === "history" ? (
+        <ProfileHistory client={client} />
+      ) : (
+        <>
+          <div className="pane-bar">
+            {running ? (
+              <button type="button" className="btn" onClick={() => stopRecording(client.id)}>
+                <Square {...ico} className="ico pf-stop" />
+                Stop
+              </button>
+            ) : (
+              <button type="button" className="btn btn--primary" onClick={() => startRecording(client)}>
+                <Circle {...ico} />
+                {points.length ? "Resume" : "Record"}
+              </button>
+            )}
+            <button type="button" className="icon-btn" title="Clear (the recording stays in History)" aria-label="Clear" disabled={!points.length} onClick={() => clearRecording(client.id)}>
+              <Eraser {...ico} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Export as CSV or JSON"
+              aria-label="Export"
+              disabled={!points.length}
+              onClick={() => void exportPoints(points, client, r?.last?.cores ?? null, points[0]?.at ?? Date.now())}
+            >
+              <Download {...ico} />
+            </button>
+            <span className="pf-state">
+              {r?.error ? (
+                <span className="pf-err">{r.error}</span>
+              ) : running && last && !last.running ? (
+                <span className="pf-err">{client.app} is not running</span>
+              ) : running ? (
+                <span className="muted">Recording for {clock(now - (r?.startedAt ?? now))}</span>
+              ) : points.length ? (
+                <span className="muted">Stopped</span>
+              ) : null}
+            </span>
+            <span className="count">
+              {points.length} sample{points.length === 1 ? "" : "s"}, the last {MAX_POINTS / 60} minutes kept
+            </span>
+          </div>
+          {points.length === 0 ? (
+            <div className="state">
+              <div className="empty">
+                <strong>Profile {client.app}</strong>
+                <p>
+                  Records CPU, memory{android ? ", frames" : ""} and threads once a second, read from the {android ? "device with adb (/proc, dumpsys meminfo and gfxinfo)" : "simulator’s process"}. It keeps
+                  recording while you look at other panes, and is saved to History. {android ? "Frame stats reset each second (dumpsys gfxinfo reset)." : ""}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <ProfileBody points={points} cores={r?.last?.cores} />
+          )}
+        </>
       )}
     </div>
   );

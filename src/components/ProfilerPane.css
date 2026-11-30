@@ -29,3 +29,10 @@
 .pf-cross { stroke: var(--color-muted); stroke-width: 1; stroke-dasharray: 3 3; }
 .pf-dot { stroke: var(--color-paper); stroke-width: 2; }
 .pf-foot { font-size: var(--text-sm); }
+/* the History tab: the saved recordings, and the bar over one opened from them */
+.pf-title { display: flex; align-items: baseline; gap: var(--space-xs); min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--text-sm); }
+.pf-title strong { color: var(--color-ink); font-weight: 600; }
+.tbl.pf-hist tbody tr { cursor: pointer; }
+.tbl.pf-hist tbody tr:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.tbl.pf-hist tbody tr[aria-busy="true"] td { color: var(--color-muted); }
+.pf-live { margin-left: var(--space-xs); color: var(--color-error); }

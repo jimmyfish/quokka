@@ -1,6 +1,7 @@
 //! Per-app files under `~/.config/quokka/apps/`: the response history (JSON lines, the newest `historyLimit` from
 //! settings kept, 200 unless changed) and the
-//! mocked responses (one JSON file). An app is keyed by its OS and id, so the history of `com.example` on
+//! mocked responses (one JSON file), and the profiler's recordings (one JSON file each under `profiles/`, the newest
+//! `PROFILES_MAX` kept). An app is keyed by its OS and id, so the history of `com.example` on
 //! Android outlives every connection and restart.
 
 use std::collections::HashMap;
@@ -127,6 +128,88 @@ pub async fn mocks_save(app: String, mocks: Value) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+/// Saved profiler recordings kept per app; saving one more drops the oldest.
+pub const PROFILES_MAX: usize = 50;
+
+/// A recording's file. Its id is the time it started (ms), so names sort by age and can't leave the folder.
+fn profile_path(app: &str, id: &str) -> Result<PathBuf, String> {
+    if id.is_empty() || id.len() > 20 || !id.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Bad recording id".into());
+    }
+    let dir = app_dir(app)?.join("profiles");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
+    Ok(dir.join(format!("{id}.json")))
+}
+
+/// The ids of an app's saved recordings, oldest first.
+fn profile_ids(app: &str) -> Result<Vec<u64>, String> {
+    let dir = app_dir(app)?.join("profiles");
+    let mut ids: Vec<u64> = std::fs::read_dir(&dir)
+        .map(|rd| rd.filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".json")?.parse().ok()).collect())
+        .unwrap_or_default();
+    ids.sort_unstable();
+    Ok(ids)
+}
+
+/// Saves a recording (a new one, or more samples of one saved before), then drops the oldest past `PROFILES_MAX`.
+#[tauri::command]
+pub async fn profiles_save(app: String, profile: Value) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        let id = profile.get("id").and_then(Value::as_str).ok_or("The recording has no id")?.to_string();
+        let path = profile_path(&app, &id)?;
+        let text = serde_json::to_string(&profile).map_err(|e| e.to_string())?;
+        paths::write_atomic(&path, text.as_bytes())?;
+        let ids = profile_ids(&app)?;
+        for old in ids.iter().take(ids.len().saturating_sub(PROFILES_MAX)) {
+            let _ = std::fs::remove_file(profile_path(&app, &old.to_string())?);
+        }
+        Ok(())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Every saved recording without its samples, newest first. Files that fail to parse are skipped.
+#[tauri::command]
+pub async fn profiles_list(app: String) -> Result<Vec<Value>, String> {
+    tokio::task::spawn_blocking(move || {
+        let mut out = vec![];
+        for id in profile_ids(&app)?.into_iter().rev() {
+            let Ok(text) = std::fs::read_to_string(profile_path(&app, &id.to_string())?) else { continue };
+            let Ok(mut v) = serde_json::from_str::<Value>(&text) else { continue };
+            if let Some(o) = v.as_object_mut() {
+                o.remove("points");
+            }
+            out.push(v);
+        }
+        Ok(out)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// One saved recording with its samples.
+#[tauri::command]
+pub async fn profiles_load(app: String, id: String) -> Result<Value, String> {
+    tokio::task::spawn_blocking(move || {
+        let path = profile_path(&app, &id)?;
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("Could not read {}: {e}", path.display()))?;
+        serde_json::from_str(&text).map_err(|e| format!("{} is not valid JSON: {e}", path.display()))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub async fn profiles_delete(app: String, id: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        let path = profile_path(&app, &id)?;
+        std::fs::remove_file(&path).or_else(|e| if e.kind() == std::io::ErrorKind::NotFound { Ok(()) } else { Err(format!("Could not delete {}: {e}", path.display())) })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +231,7 @@ mod tests {
     fn rejects_path_tricks() {
         assert!(app_dir("..").is_err());
         assert!(app_dir("").is_err());
+        assert!(profile_path("x", "../a").is_err());
+        assert!(profile_path("x", "").is_err());
     }
 }

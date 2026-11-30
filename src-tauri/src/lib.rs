@@ -146,6 +146,10 @@ pub fn run() {
             appdata::history_clear,
             appdata::mocks_load,
             appdata::mocks_save,
+            appdata::profiles_save,
+            appdata::profiles_list,
+            appdata::profiles_load,
+            appdata::profiles_delete,
             profile::profile_sample,
             fonts::list_fonts,
         ])
