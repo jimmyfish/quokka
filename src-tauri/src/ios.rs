@@ -19,7 +19,7 @@ pub async fn xcrun_available() -> bool {
     std::path::Path::new("/usr/bin/xcrun").exists()
 }
 
-async fn simctl(args: &[&str], secs: u64) -> Result<Vec<u8>, String> {
+pub(crate) async fn simctl(args: &[&str], secs: u64) -> Result<Vec<u8>, String> {
     let fut = Command::new("/usr/bin/xcrun").arg("simctl").args(args).stdin(Stdio::null()).kill_on_drop(true).output();
     let out = tokio::time::timeout(Duration::from_secs(secs), fut)
         .await

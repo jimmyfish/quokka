@@ -1,0 +1,12 @@
+{
+  "scanned": "2026-11-30",
+  "findings": {
+    "fonts": "system UI stack, mono table face (src/tokens.css :root --font-*)",
+    "palette": "hex role tokens, light + dark under prefers-color-scheme and [data-theme] (src/tokens.css)",
+    "motion": "none beyond CSS durations (--dur-*); no motion library (package.json)",
+    "spacing": "4px scale, --space-3xs..4xl (src/tokens.css L3)",
+    "framework": "Tauri 2 + React 18 + Vite 5, one CSS file per component (AGENTS.md)"
+  },
+  "preserve": ["font stack", "palette", "spacing scale", "shell (strip, rail, sidebar)", "shared kit (styles.css)"],
+  "introduce": ["app-screen gates", "--viz-1..4 chart series (validated)", "four states per data region", "untracked sentence-case section labels"]
+}

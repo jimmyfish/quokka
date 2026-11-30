@@ -1,13 +1,16 @@
-/** Icons: Lucide (lucide-react 1.75.0), one stroke weight everywhere, as voidHTTP and ypacapy. */
+/** Icons: Lucide (lucide-react 1.75.0), one stroke weight everywhere. */
 export {
+  Activity,
   Apple,
   ArrowDownToLine,
   Bot,
+  Braces,
   Bug,
   Cable,
   Camera,
   ChevronDown,
   ChevronRight,
+  Circle,
   CircleAlert,
   CircleCheck,
   CodeXml,
@@ -15,6 +18,7 @@ export {
   Database,
   Download,
   Eraser,
+  FlaskConical,
   FolderOpen,
   Globe,
   Info,
@@ -38,6 +42,7 @@ export {
   Settings2,
   ShieldCheck,
   Smartphone,
+  Square,
   SquareMousePointer,
   Table2,
   Terminal,

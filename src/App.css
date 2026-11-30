@@ -1,4 +1,4 @@
-/* App.tsx: the shell (title strip, rail, panel) as ypacapy's, and the server pill. */
+/* App.tsx: the shell (title strip, rail, panel) and the server pill. */
 .app { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr); height: 100%; }
 .panel {
   display: grid; min-height: 0; min-width: 0;

@@ -1,0 +1,34 @@
+/* MocksView.tsx: the mocked responses and their editor. */
+.mk-warn { padding: var(--space-xs) var(--space-md); border-bottom: 1px solid var(--color-rule); background: color-mix(in srgb, var(--color-warn) 9%, transparent); color: var(--color-ink-2); font-size: var(--text-sm); flex-shrink: 0; }
+.mk-warn strong { color: var(--color-ink); }
+.split.mk-split { grid-template-columns: minmax(220px, 34%) minmax(0, 1fr); }
+.mk-list { display: flex; flex-direction: column; min-height: 0; overflow: auto; border-right: 1px solid var(--color-rule); }
+.mk-list-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); min-height: 40px; padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-md); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); }
+.mk-empty { padding: var(--space-md); font-size: var(--text-sm); }
+.mk-inline-ico { vertical-align: -3px; }
+.mk-item { display: flex; align-items: center; gap: var(--space-xs); min-height: 34px; padding: 0 var(--space-sm) 0 var(--space-md); border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent); }
+.mk-item[aria-current="true"] { background: var(--color-accent-soft); }
+.mk-item input { accent-color: var(--color-accent); width: 15px; height: 15px; margin: 0; flex-shrink: 0; }
+.mk-item-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-xs); padding: 0; border: none; background: none; color: var(--color-ink); text-align: left; font: var(--text-table) var(--font-table); }
+.mk-m { width: 52px; flex-shrink: 0; font-weight: 700; }
+.mk-u { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-st { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mk-edit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
+.mk-line { display: flex; gap: var(--space-xs); }
+.mk-method { width: 112px; flex-shrink: 0; }
+.mk-url { flex: 1; min-width: 0; font-family: var(--font-mono); }
+.mk-status { width: 68px; flex-shrink: 0; text-align: center; font: 600 var(--text-md) var(--font-mono); }
+.mk-hint { font-size: var(--text-sm); }
+.mk-field { display: flex; flex-direction: column; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.mk-field.mk-grow { flex: 1; min-height: 160px; }
+.mk-body-head { display: flex; align-items: center; gap: var(--space-xs); min-height: 28px; }
+.mk-body-head .mk-fmt { margin-left: auto; }
+.mk-headers { resize: vertical; }
+.mk-body { flex: 1; min-height: 120px; resize: none; }
+.mk-err { color: var(--color-error); font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-xs); }
+.mk-foot .mk-err { margin-right: auto; }
+.mk-item-main:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; border-radius: 4px; }
+.mk-item input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.mk-item:hover { background: var(--color-paper-3); }
+.mk-item[aria-current="true"]:hover { background: var(--color-accent-soft); }

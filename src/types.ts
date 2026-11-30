@@ -98,6 +98,53 @@ export interface Crash {
   date?: string;
 }
 
+export interface Header {
+  key: string;
+  value: string;
+}
+
+/** A finished response, kept on disk (the last 200 per app) to compare with later ones. */
+export interface HistoryEntry {
+  id: string;
+  at: number;
+  method: string;
+  url: string;
+  status: number;
+  reason?: string;
+  ms?: number;
+  requestHeaders: Header[];
+  requestData?: string | null;
+  responseHeaders: Header[];
+  responseData?: string | null;
+  isMock?: boolean;
+}
+
+/** A response the app gets instead of the server's (the Network plugin's `mockResponses`). */
+export interface Mock {
+  id: string;
+  enabled: boolean;
+  method: string;
+  /** matches every request whose URL contains this */
+  url: string;
+  status: number;
+  headers: Header[];
+  body: string;
+  updatedAt: number;
+}
+
+/** profile.rs Sample */
+export interface ProfileSample {
+  at: number;
+  pid?: number | null;
+  cpuProcMs?: number | null;
+  cpuTotalMs?: number | null;
+  cores?: number | null;
+  threads?: number | null;
+  rssKb?: number | null;
+  mem?: { total: number; java: number; native: number; graphics: number; code: number; stack: number; privateOther: number; system: number } | null;
+  frames?: { total: number; janky: number; p50?: number | null; p90?: number | null; p99?: number | null } | null;
+}
+
 /** What the sidebar can select. */
 export type Selection =
   | { kind: "device"; serial: string; plugin: "logs" | "crashes" }

@@ -1,5 +1,5 @@
-/* Tokens · ypacapy src/tokens.css (itself voidHTTP's), taken as is: quokka shares the family's components and colours.
- * quokka additions sit in the last :root block: log levels and platforms mapped onto roles every scheme already derives. */
+/* Tokens: spacing, type, colour and motion for every scheme.
+ * quokka's own additions sit in the last :root blocks: log levels and platforms mapped onto roles every scheme already derives. */
 :root {
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   /* ---- user-configurable type: the only four values a Settings screen will ever write ---- */
@@ -118,13 +118,13 @@
   color-scheme: dark;
 }
 
-/* ---- ypacapy: the table face is a third user-set font; SQL syntax rides on roles every scheme already derives ---- */
+/* ---- the table face is a third user-set font; SQL syntax rides on roles every scheme already derives ---- */
 :root {
   --font-table: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-size-table: 13px;
   --text-table: var(--font-size-table);
   --sql-keyword: var(--j-bool); --sql-string: var(--m-get); --sql-number: var(--j-num); --sql-fn: var(--m-put); --sql-type: var(--color-redir); --sql-comment: var(--color-muted); --sql-table: var(--m-head);
-  /* engine labels, coloured text like voidHTTP's method labels, never a chip */
+  /* engine labels, coloured text like the HTTP method labels, never a chip */
   --e-postgres: var(--m-put); --e-mysql: var(--m-post); --e-sqlite: var(--m-get); --e-mongo: var(--m-get); --e-redis: var(--tag-alizarin);
 }
 
@@ -132,6 +132,18 @@
 :root {
   --log-verbose: var(--color-muted); --log-debug: var(--m-put); --log-info: var(--m-get); --log-warn: var(--color-warn); --log-error: var(--color-error); --log-fatal: var(--m-options);
   --os-android: var(--m-get); --os-ios: var(--color-ink-2); --os-other: var(--m-patch);
-  /* HTTP status in the network table, as voidHTTP's response line */
+  /* HTTP status in the network table */
   --st-2: var(--color-ok); --st-3: var(--color-redir); --st-4: var(--color-warn); --st-5: var(--color-error);
 }
+
+/* ---- quokka: profiler chart series. The data-viz reference palette's first four categorical slots, in that
+ * order (validated: adjacent CVD ΔE ≥ 11.1, normal-vision ΔE ≥ 21.1 in both schemes). The dark steps are the
+ * same hues stepped for a dark surface, not a flip. Light slots 2–4 sit under 3:1 on white, so every chart
+ * names its series in a legend with live values. */
+:root {
+  --viz-1: #257de0; --viz-2: #f47230; --viz-3: #00b894; --viz-4: #f2a600;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; }
+}
+:root[data-theme="dark"] { --viz-1: #338ced; --viz-2: #e76624; --viz-3: #00a888; --viz-4: #d28e05; }

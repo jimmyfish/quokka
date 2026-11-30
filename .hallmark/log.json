@@ -1,0 +1,36 @@
+[
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "project",
+  "genre": "modern-minimal",
+  "axes": "kept",
+  "hero": "none (app screen)",
+  "nav": "the project sidebar, kept",
+  "footer": "none (app screen)",
+  "imagery": "none",
+  "photos": [],
+  "entry": "Network: Requests / History / Mocks; Profiler under each app",
+  "sections": [
+   "Network History: response list + compare (status, header diff, body line diff)",
+   "Network Mocks: mock list + editor",
+   "Profiler: now/avg/peak table + CPU, memory, frames, threads charts on one crosshair"
+  ],
+  "signature": "the response diff, older against newer, line by line",
+  "waived": [
+   "7b",
+   "26b"
+  ],
+  "dismissed": [
+   "29",
+   "F4"
+  ],
+  "open": [
+   "56 (false positive: .tbl th and .vhead stick in separate scroll containers)"
+  ],
+  "fingerprint": "split list+detail, segmented view switch, chart cards",
+  "prompt": "Design the three new quokka panes: Network History, Network Mocks, Profiler",
+  "date": "2026-11-30",
+  "mode": "build"
+ }
+]

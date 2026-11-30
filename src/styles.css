@@ -1,10 +1,17 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's sidebar, kept · signature: the response diff, older against newer, line by line · states: loading, empty, error, full
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the new panes reuse the project's split, table and toolbar recipes on purpose: a tool earns trust by familiarity */
+/* Hallmark · waive 7b · --color-paper and --color-accent-ink are #ffffff in tokens.css · the project's own locked palette, preserved across every pane */
+/* Hallmark · dismissed 29 · the dialog backdrop is the project's existing kit, untouched by this run */
+/* Hallmark · dismissed F4 · a pressed icon button and the segmented thumb are toggles, not primary actions */
 /* quokka · the shared kit: tokens, base, and the classes more than one component uses (.btn, .field, .menu,
- * .dialog, .ico, .seg, .subtabs, tables, states). Rules are ypacapy's (from voidHTTP) where the class is theirs;
- * quokka's own shared rules are the last block. Component rules live next to each component. */
+ * .dialog, .ico, .seg, .subtabs, tables, states). The app's own shared
+ * pane rules are the last block. Component rules live next to each component. */
 @import url("./tokens.css");
 @import url("./base.css");
 
-/* ---------- base for an app (ypacapy) ---------- */
+/* ---------- base for an app ---------- */
 html, body { height: 100%; overflow-x: clip; overflow-y: clip; }
 body { background: var(--color-canvas); font-size: var(--text-md); line-height: 1.45; user-select: none; -webkit-user-select: none; }
 input, textarea, pre, td, .code, .selectable { user-select: text; -webkit-user-select: text; }
@@ -132,7 +139,7 @@ code { font: var(--text-code) var(--font-mono); }
 body.col-resizing, body.col-resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
 body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-select: none; -webkit-user-select: none; }
 
-/* JSON colours (voidHTTP's response viewer) */
+/* JSON colours */
 .j-key { color: var(--j-key); }
 .j-str { color: var(--j-str); }
 .j-num { color: var(--j-num); }
@@ -158,7 +165,7 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
 .detail-head { display: flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-xs) 0 var(--space-md); border-bottom: 1px solid var(--color-rule); }
 .detail-head .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .detail-body { flex: 1; min-height: 0; overflow: auto; padding: var(--space-sm) var(--space-md); }
-.detail-body h4 { margin: var(--space-sm) 0 var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.detail-body h4 { margin: var(--space-sm) 0 var(--space-2xs); font-size: var(--text-sm); font-weight: 600; color: var(--color-muted); }
 .detail-body h4:first-child { margin-top: 0; }
 
 /* data tables: a sticky head, mono cells, one line each */

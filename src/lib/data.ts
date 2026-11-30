@@ -7,7 +7,7 @@
 
 import { listen } from "@tauri-apps/api/event";
 import { create } from "zustand";
-import type { ClientMessage, Crash, LogEntry } from "../types";
+import type { ClientMessage, Crash, Header, LogEntry } from "../types";
 
 export const LOG_LIMIT = 50_000;
 export const RAW_LIMIT = 2_000;
@@ -104,10 +104,7 @@ export interface RawMsg {
   bytes: number;
 }
 
-export interface Header {
-  key: string;
-  value: string;
-}
+export type { Header } from "../types";
 
 export interface NetRequest {
   id: string;
@@ -213,6 +210,7 @@ function netResponse(d: ClientData, client: string, r: Record<string, unknown>) 
   req.isMock = !!r.isMock;
   req.insights = (r.insights as Record<string, unknown>) ?? null;
   touch(`net:${client}`);
+  onResponse?.(client, req);
 }
 
 /** Network plugin events (plugins/public/network/index.tsx). */
@@ -344,6 +342,7 @@ function onMessage(m: ClientMessage) {
 }
 
 let resolveClient: (id: string) => { serial: string; app: string } | undefined = () => undefined;
+let onResponse: ((client: string, r: NetRequest) => void) | null = null;
 function clientCrash(client: string, name: string, reason: string, callstack: string) {
   const c = resolveClient(client);
   if (!c) return;
@@ -354,9 +353,12 @@ function clientCrash(client: string, name: string, reason: string, callstack: st
 export function listenData(opts: {
   resolveClient: (id: string) => { serial: string; app: string } | undefined;
   onCrash: (c: Omit<Crash, "id">) => void;
+  /** a request got its whole response */
+  onResponse: (client: string, r: NetRequest) => void;
 }): () => void {
   resolveClient = opts.resolveClient;
   onCrash = opts.onCrash;
+  onResponse = opts.onResponse;
   const offs = [
     listen<LogEntry[]>("device:logs", (e) => {
       const seen = new Set<string>();

@@ -143,7 +143,7 @@ function AboutDialog({ close }: { close: () => void }) {
         <h3>quokka</h3>
         <p className="muted">Version {version}</p>
         <p>A mobile app debugger for apps built with the Flipper SDK: logs, network, preferences, databases and the view tree of Android and iOS apps.</p>
-        <p className="muted ab-small">Meta archived Flipper; quokka speaks its protocol, so FlipperKit apps connect unchanged. Built with Tauri, React and Rust, like voidHTTP and ypacapy.</p>
+        <p className="muted ab-small">Meta archived Flipper; quokka speaks its protocol, so FlipperKit apps connect unchanged. Built with Tauri, React and Rust.</p>
         <footer>
           <button type="button" className="btn btn--primary" onClick={close}>
             Close

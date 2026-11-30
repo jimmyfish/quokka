@@ -1,9 +1,11 @@
 import "./Sidebar.css";
 import { useStore } from "../store";
 import { useVersion, clientData } from "../lib/data";
-import { pluginMeta, sortPlugins } from "../lib/plugins";
+import { PROFILER, pluginMeta, sortPlugins } from "../lib/plugins";
+import { recording } from "../lib/profile";
 import type { ClientInfo, DeviceInfo } from "../types";
 import {
+  Activity,
   Apple,
   Bot,
   Bug,
@@ -68,6 +70,12 @@ function NetCount({ client }: { client: string }) {
   return n ? <span className="count">{n}</span> : null;
 }
 
+/** Beside the profiler while it records, so a recording left running is never forgotten. */
+function RecLabel({ client }: { client: string }) {
+  useVersion(`prof:${client}`);
+  return recording(client)?.running ? <span className="count sb-rec">recording</span> : null;
+}
+
 function AppRows({ c }: { c: ClientInfo }) {
   const sel = useStore((s) => s.selection);
   const collapsed = useStore((s) => !!s.collapsed[`app:${c.id}`]);
@@ -86,6 +94,15 @@ function AppRows({ c }: { c: ClientInfo }) {
           {!c.ready && <span className="spinner sb-spin" />}
         </button>
       </div>
+      {!collapsed && (
+        <div className="row" style={{ "--indent": "36px" } as React.CSSProperties} aria-current={sel?.kind === "client" && sel.client === c.id && sel.plugin === PROFILER ? "page" : undefined}>
+          <button type="button" className="row-main" onClick={() => st.select({ kind: "client", client: c.id, plugin: PROFILER })}>
+            <Activity {...ico} />
+            <span className="name">Profiler</span>
+            <RecLabel client={c.id} />
+          </button>
+        </div>
+      )}
       {!collapsed &&
         sortPlugins(c.plugins).map((p) => (
           <div key={p} className="row" style={{ "--indent": "36px" } as React.CSSProperties} aria-current={sel?.kind === "client" && sel.client === c.id && sel.plugin === p ? "page" : undefined}>

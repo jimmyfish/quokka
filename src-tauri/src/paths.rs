@@ -1,4 +1,4 @@
-//! Where quokka keeps its files: `~/.config/quokka`, on macOS too (as ypacapy), so the one folder is easy to
+//! Where quokka keeps its files: `~/.config/quokka`, on macOS too, so the one folder is easy to
 //! find, back up and remove. Debug builds (`bun tauri dev`) use `~/.config/quokka_dev`, so hacking on the app
 //! never touches the real CA that apps already trust.
 

@@ -2,7 +2,7 @@ import "./JsonView.css";
 import { useState } from "react";
 import { ChevronDown, ChevronRight, ico } from "./Icon";
 
-/** A JSON value as a tree: objects and arrays fold, leaves wear voidHTTP's JSON colours. */
+/** A JSON value as a tree: objects and arrays fold, leaves wear the JSON colours. */
 export function JsonView({ value, open = 2, name }: { value: unknown; open?: number; name?: string }) {
   return (
     <div className="jv selectable">

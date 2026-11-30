@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ClientInfo, ConnRecord, DeviceInfo, ServerStatus, Settings } from "../types";
+import type { ClientInfo, ConnRecord, DeviceInfo, HistoryEntry, Mock, ProfileSample, ServerStatus, Settings } from "../types";
 
 export const api = {
   loadSettings: () => invoke<Settings>("load_settings"),
@@ -19,7 +19,18 @@ export const api = {
     invoke<T>("client_call", { client, method, params: params ?? null, timeoutMs: timeoutMs ?? null }),
   /** fire and forget (`init`, `deinit`) */
   send: (client: string, method: string, params?: unknown) => invoke<void>("client_send", { client, method, params: params ?? null }),
+  historyAppend: (app: string, entry: HistoryEntry) => invoke<void>("history_append", { app, entry }),
+  historyLoad: (app: string) => invoke<HistoryEntry[]>("history_load", { app }),
+  historyClear: (app: string) => invoke<void>("history_clear", { app }),
+  mocksLoad: (app: string) => invoke<Mock[]>("mocks_load", { app }),
+  mocksSave: (app: string, mocks: Mock[]) => invoke<void>("mocks_save", { app, mocks }),
+  profileSample: (client: string, memory: boolean, frames: boolean) => invoke<ProfileSample>("profile_sample", { client, memory, frames }),
 };
+
+/** Where an app's history and mocks are kept: its OS and id, so they outlive connections and restarts. */
+export function appKey(c: Pick<ClientInfo, "os" | "app" | "appId">): string {
+  return `${c.os}-${c.appId || c.app}`;
+}
 
 /** A plugin method on the app: `execute {api, method, params}`, answered with the plugin's `success`. */
 export function pluginCall<T = unknown>(client: string, plugin: string, method: string, params?: unknown, timeoutMs?: number): Promise<T> {

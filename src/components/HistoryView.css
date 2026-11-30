@@ -1,0 +1,22 @@
+/* HistoryView.tsx: saved responses, and the comparison of two of them. */
+.hi-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 40px; padding: var(--space-2xs) var(--space-md); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); flex-shrink: 0; }
+.nt-row .hi-when { width: 132px; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.hi-with { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-xs); font-size: var(--text-sm); }
+.hi-with .field { flex: 1; min-width: 0; }
+.hi-note { font-size: var(--text-sm); margin-bottom: var(--space-xs); }
+.hi-count { font: 600 var(--text-sm) var(--font-mono); margin-bottom: var(--space-2xs); }
+.hi-add { color: var(--m-get); }
+.hi-del { color: var(--color-error); }
+.hi-hdr td:last-child div { white-space: pre-wrap; }
+.hi-diff { border: 1px solid var(--color-rule); border-radius: var(--radius-control); overflow: auto; font: var(--text-code)/1.55 var(--font-mono); background: var(--color-paper-3); }
+.hi-line { display: grid; grid-template-columns: 3.5em 3.5em 1.5em minmax(0, 1fr); }
+.hi-line .hi-n { padding-right: var(--space-2xs); text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.hi-line .hi-sign { text-align: center; color: var(--color-muted); user-select: none; -webkit-user-select: none; }
+.hi-line .hi-text { white-space: pre-wrap; word-break: break-word; padding-right: var(--space-xs); }
+.hi-line.hi-plus { background: color-mix(in srgb, var(--m-get) 13%, transparent); }
+.hi-line.hi-plus .hi-sign { color: var(--m-get); }
+.hi-line.hi-minus { background: color-mix(in srgb, var(--color-error) 11%, transparent); }
+.hi-line.hi-minus .hi-sign { color: var(--color-error); }
+.hi-skip { padding: var(--space-3xs) var(--space-sm); color: var(--color-muted); background: var(--color-paper-2); font-size: var(--text-sm); }
+/* with the comparison open, the URL keeps the room: size and time are in the detail */
+.hi-picked .nt-row .nt-size, .hi-picked .nt-row .nt-dur { display: none; }

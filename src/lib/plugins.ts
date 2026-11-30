@@ -4,12 +4,16 @@
 export interface PluginMeta {
   title: string;
   /** a pane of its own; otherwise the plugin console */
-  pane?: "network" | "prefs" | "databases" | "layout";
+  pane?: "network" | "prefs" | "databases" | "layout" | "profiler";
   /** started only while it is open (streams frames or images), as Flipper does for non-background plugins */
   heavy?: boolean;
 }
 
+/** quokka's own panes on an app, beside its plugins: they need no plugin in the app. */
+export const PROFILER = "quokka:profiler";
+
 const KNOWN: Record<string, PluginMeta> = {
+  [PROFILER]: { title: "Profiler", pane: "profiler" },
   Network: { title: "Network", pane: "network" },
   Preferences: { title: "Shared Preferences", pane: "prefs" },
   Databases: { title: "Databases", pane: "databases" },

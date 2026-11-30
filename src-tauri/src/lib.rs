@@ -1,9 +1,11 @@
 mod adb;
+mod appdata;
 mod certs;
 mod commands;
 mod core;
 mod ios;
 mod paths;
+mod profile;
 mod server;
 mod settings;
 
@@ -18,7 +20,7 @@ mod menu {
     pub const ABOUT: &str = "about";
     pub const CLOSE_WINDOW: &str = "close_window";
 
-    /// As voidHTTP and ypacapy: our own About dialog and Settings, the Edit items that make ⌘C/⌘V work.
+    /// Our own About dialog and Settings, and the Edit items that make ⌘C/⌘V work.
     pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<Menu<R>> {
         let pkg = app.package_info();
         let app_menu = Submenu::with_items(
@@ -120,6 +122,12 @@ pub fn run() {
             commands::screenshot,
             commands::clear_device_logs,
             commands::reset_certificates,
+            appdata::history_append,
+            appdata::history_load,
+            appdata::history_clear,
+            appdata::mocks_load,
+            appdata::mocks_save,
+            profile::profile_sample,
         ])
         .run(tauri::generate_context!())
         .expect("error while running quokka");

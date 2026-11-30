@@ -1,104 +1,39 @@
 import "./NetworkPane.css";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { clearNetwork, clientData, useVersion, type NetRequest } from "../lib/data";
-import { bodySize, decodeBody, formatBytes, hexDump, toCurl, type Body } from "../lib/net";
+import { mockHeaders, newMockId } from "../lib/mocks";
+import { bodySize, decodeBody, formatBytes, toCurl } from "../lib/net";
 import { useStore } from "../store";
-import type { ClientInfo } from "../types";
+import type { ClientInfo, Header, Mock } from "../types";
 import { VirtualList } from "./VirtualList";
 import { JsonView } from "./JsonView";
-import { Copy, Eraser, Search, Terminal, X, ico } from "./Icon";
+import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
+import { HistoryView } from "./HistoryView";
+import { MocksView } from "./MocksView";
+import { Eraser, FlaskConical, Search, Terminal, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
 
 const ROW = 26;
 
-function statusClass(s?: number) {
-  if (!s) return "st-pending";
-  return `st-${Math.floor(s / 100)}`;
-}
+type View = "live" | "history" | "mocks";
 
-function path(url: string) {
+/** A mock that starts as this response: same status, headers and body, for every query of its URL. */
+async function draftFrom(r: { method: string; url: string; status?: number; responseHeaders?: Header[]; responseData?: string | null }): Promise<Mock> {
+  const b = await decodeBody(r.responseHeaders, r.responseData);
+  if (b.kind === "image") URL.revokeObjectURL(b.url);
+  const body = b.kind === "json" ? JSON.stringify(b.value, null, 2) : b.kind === "text" ? b.text : "";
+  if (b.kind === "image" || b.kind === "binary") useStore.getState().flash("The body is binary: the mock starts with an empty body");
+  let url = r.url;
   try {
-    const u = new URL(url);
-    return u.pathname + u.search;
+    const u = new URL(r.url);
+    url = u.origin + u.pathname;
   } catch {
-    return url;
+    url = r.url.split("?")[0];
   }
+  return { id: newMockId(), enabled: true, method: r.method, url, status: r.status ?? 200, headers: mockHeaders(r.responseHeaders), body, updatedAt: Date.now() };
 }
 
-function BodyView({ headers, data }: { headers?: NetRequest["requestHeaders"]; data?: string | null }) {
-  const [body, setBody] = useState<Body | null>(null);
-  const [raw, setRaw] = useState(false);
-  useEffect(() => {
-    let live = true;
-    let url: string | null = null;
-    void decodeBody(headers, data).then((b) => {
-      if (b.kind === "image") url = b.url;
-      if (live) setBody(b);
-    });
-    return () => {
-      live = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [headers, data]);
-  if (!body) return <span className="spinner" />;
-  if (body.kind === "none") return <p className="muted">No body</p>;
-  return (
-    <div className="nb">
-      <div className="nb-meta">
-        <span className="muted">{formatBytes(body.size)}</span>
-        {body.kind === "json" && (
-          <div className="seg">
-            <button type="button" aria-pressed={!raw} onClick={() => setRaw(false)}>
-              Tree
-            </button>
-            <button type="button" aria-pressed={raw} onClick={() => setRaw(true)}>
-              Text
-            </button>
-          </div>
-        )}
-        {(body.kind === "json" || body.kind === "text") && (
-          <button
-            type="button"
-            className="icon-btn"
-            title="Copy body"
-            aria-label="Copy body"
-            onClick={() => void navigator.clipboard.writeText(body.kind === "json" && !raw ? JSON.stringify(body.value, null, 2) : body.text).then(() => useStore.getState().flash("Copied"))}
-          >
-            <Copy {...ico} />
-          </button>
-        )}
-      </div>
-      {body.kind === "json" && !raw && <JsonView value={body.value} />}
-      {body.kind === "json" && raw && <pre className="code">{JSON.stringify(body.value, null, 2)}</pre>}
-      {body.kind === "text" && <pre className="code">{body.text.length > 500_000 ? body.text.slice(0, 500_000) + "\n…" : body.text}</pre>}
-      {body.kind === "image" && <img className="nb-img" src={body.url} alt="Response image" />}
-      {body.kind === "binary" && (
-        <>
-          {body.note && <p className="muted">{body.note}</p>}
-          <pre className="code">{hexDump(body.bytes)}</pre>
-        </>
-      )}
-    </div>
-  );
-}
-
-function Headers({ list }: { list?: { key: string; value: string }[] }) {
-  if (!list?.length) return <p className="muted">No headers</p>;
-  return (
-    <table className="kv selectable">
-      <tbody>
-        {list.map((h, i) => (
-          <tr key={i}>
-            <td title={h.key}>{h.key}</td>
-            <td>{h.value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function Detail({ r, onClose }: { r: NetRequest; onClose: () => void }) {
+function Detail({ r, onClose, onMock }: { r: NetRequest; onClose: () => void; onMock: () => void }) {
   const [tab, setTab] = useState<"req" | "res" | "timing">("res");
   const insights = r.insights;
   return (
@@ -117,6 +52,11 @@ function Detail({ r, onClose }: { r: NetRequest; onClose: () => void }) {
         >
           <Terminal {...ico} />
         </button>
+        {r.status != null && (
+          <button type="button" className="icon-btn" title="Mock this response" aria-label="Mock this response" onClick={onMock}>
+            <FlaskConical {...ico} />
+          </button>
+        )}
         <button type="button" className="icon-btn" title="Close" aria-label="Close" onClick={onClose}>
           <X {...ico} />
         </button>
@@ -139,7 +79,7 @@ function Detail({ r, onClose }: { r: NetRequest; onClose: () => void }) {
         {tab === "req" && (
           <>
             <h4>Headers</h4>
-            <Headers list={r.requestHeaders} />
+            <HeaderTable list={r.requestHeaders} />
             <h4>Body</h4>
             <BodyView headers={r.requestHeaders} data={r.requestData} />
           </>
@@ -149,15 +89,9 @@ function Detail({ r, onClose }: { r: NetRequest; onClose: () => void }) {
             <p className="muted">Waiting for the response</p>
           ) : (
             <>
-              <p className="nt-statusline">
-                <strong className={statusClass(r.status)}>
-                  {r.status} {r.reason}
-                </strong>
-                {r.isMock && <span className="pill">Mock</span>}
-                {r.responseTime && <span className="muted">{r.responseTime - r.requestTime} ms</span>}
-              </p>
+              <StatusLine status={r.status} reason={r.reason} isMock={r.isMock} ms={r.responseTime ? r.responseTime - r.requestTime : undefined} />
               <h4>Headers</h4>
-              <Headers list={r.responseHeaders} />
+              <HeaderTable list={r.responseHeaders} />
               <h4>Body</h4>
               <BodyView headers={r.responseHeaders} data={r.responseData} />
             </>
@@ -168,12 +102,15 @@ function Detail({ r, onClose }: { r: NetRequest; onClose: () => void }) {
   );
 }
 
-/** The Network plugin (plugins/public/network): requests and responses the app's HTTP client reported. */
+/** The Network plugin (plugins/public/network): requests and responses the app's HTTP client reported, the
+ *  saved history of responses, and mocked responses. */
 export function NetworkPane({ client }: { client: ClientInfo }) {
   const v = useVersion(`net:${client.id}`);
+  const [view, setView] = useState<View>("live");
   const [q, setQ] = useState("");
   const [follow, setFollow] = useState(true);
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Mock | null>(null);
   const { cols, handle } = useSplit("net", 0.55);
   const all = clientData(client.id).net.list;
   const rows = useMemo(() => {
@@ -183,31 +120,58 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [v, q, all]);
   const picked = pickedId ? clientData(client.id).net.byId.get(pickedId) : undefined;
+  const mock = (r: Parameters<typeof draftFrom>[0]) =>
+    void draftFrom(r).then((m) => {
+      setDraft(m);
+      setView("mocks");
+    });
+  const onDraftUsed = useCallback(() => setDraft(null), []);
 
   return (
     <div className="pane">
       <div className="pane-bar">
-        <label className="search">
-          <Search {...ico} />
-          <input className="field" placeholder="Filter by URL, method or status" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />
-        </label>
-        <button
-          type="button"
-          className="icon-btn"
-          title="Clear"
-          aria-label="Clear"
-          onClick={() => {
-            clearNetwork(client.id);
-            setPickedId(null);
-          }}
-        >
-          <Eraser {...ico} />
-        </button>
-        <span className="count">
-          {rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} request{all.length === 1 ? "" : "s"}
-        </span>
+        <div className="seg" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === "live"} onClick={() => setView("live")}>
+            Requests
+          </button>
+          <button type="button" aria-pressed={view === "history"} onClick={() => setView("history")}>
+            History
+          </button>
+          <button type="button" aria-pressed={view === "mocks"} onClick={() => setView("mocks")}>
+            Mocks
+          </button>
+        </div>
+        {view !== "mocks" && (
+          <label className="search">
+            <Search {...ico} />
+            <input className="field" placeholder="Filter by URL, method or status" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />
+          </label>
+        )}
+        {view === "live" && (
+          <>
+            <button
+              type="button"
+              className="icon-btn"
+              title="Clear"
+              aria-label="Clear"
+              onClick={() => {
+                clearNetwork(client.id);
+                setPickedId(null);
+              }}
+            >
+              <Eraser {...ico} />
+            </button>
+            <span className="count">
+              {rows.length === all.length ? all.length : `${rows.length} of ${all.length}`} request{all.length === 1 ? "" : "s"}
+            </span>
+          </>
+        )}
       </div>
-      {all.length === 0 ? (
+      {view === "history" ? (
+        <HistoryView client={client} q={q} onMock={mock} />
+      ) : view === "mocks" ? (
+        <MocksView client={client} draft={draft} onDraftUsed={onDraftUsed} />
+      ) : all.length === 0 ? (
         <div className="state">
           <div className="empty">
             <strong>No requests yet</strong>
@@ -243,7 +207,8 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
                     {r.domain}
                   </span>
                   <span className="grow" title={r.url}>
-                    {path(r.url)}
+                    {r.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
+                    {urlPath(r.url)}
                   </span>
                   <span className="nt-size">{r.status != null ? formatBytes(bodySize(r.responseData)) : ""}</span>
                   <span className="nt-dur">{r.responseTime ? `${r.responseTime - r.requestTime} ms` : ""}</span>
@@ -254,7 +219,7 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
           {picked && (
             <>
               {handle}
-              <Detail key={picked.id} r={picked} onClose={() => setPickedId(null)} />
+              <Detail key={picked.id} r={picked} onClose={() => setPickedId(null)} onMock={() => mock(picked)} />
             </>
           )}
         </div>

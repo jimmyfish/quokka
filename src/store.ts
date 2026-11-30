@@ -1,6 +1,9 @@
 import { create } from "zustand";
 import { listen } from "@tauri-apps/api/event";
-import { api } from "./lib/api";
+import { api, appKey } from "./lib/api";
+import { loadHistory, recordResponse } from "./lib/history";
+import { syncMocks } from "./lib/mocks";
+import { stopRecording } from "./lib/profile";
 import { listenData } from "./lib/data";
 import { pluginMeta } from "./lib/plugins";
 import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Selection, ServerStatus, Settings } from "./types";
@@ -37,12 +40,16 @@ const started = new Map<string, Set<string>>();
 const connKey = (c: ClientInfo) => `${c.id}@${c.connectedAt}`;
 
 function startPlugin(c: ClientInfo, plugin: string) {
+  // quokka's own panes (the profiler) are not plugins in the app
+  if (!c.plugins.includes(plugin)) return;
   const key = connKey(c);
   let s = started.get(key);
   if (!s) started.set(key, (s = new Set()));
   if (s.has(plugin)) return;
   s.add(plugin);
   void api.send(c.id, "init", { plugin }).catch(() => {});
+  // the SDK drops its mocks on every disconnect: hand them over again once Network is listening
+  if (plugin === "Network") void syncMocks(c).catch(() => {});
 }
 
 function stopPlugin(c: ClientInfo, plugin: string) {
@@ -57,12 +64,18 @@ function stopPlugin(c: ClientInfo, plugin: string) {
 function onClients(list: ClientInfo[]) {
   for (const c of list) {
     if (!c.ready) continue;
+    if (c.plugins.includes("Network")) void loadHistory(appKey(c));
     for (const p of c.plugins) if (!pluginMeta(p).heavy || c.backgroundPlugins.includes(p)) startPlugin(c, p);
   }
   const live = new Set(list.map(connKey));
   for (const k of [...started.keys()]) if (!live.has(k)) started.delete(k);
+  // an app that is gone stops being profiled
+  const ids = new Set(list.map((c) => c.id));
+  for (const id of profiled) if (!ids.has(id)) stopRecording(id);
+  profiled = ids;
 }
 
+let profiled = new Set<string>();
 let toastTimer = 0;
 let initStarted = false;
 
@@ -131,6 +144,10 @@ export const useStore = create<State>((set, get) => ({
         if (sel?.kind === "device" && sel.serial === c.serial && sel.plugin === "crashes") return;
         set((s) => ({ unseenCrashes: { ...s.unseenCrashes, [c.serial]: (s.unseenCrashes[c.serial] ?? 0) + 1 } }));
         get().flash(`${c.app ? c.app + " crashed" : "Crash"}: ${c.name}`);
+      },
+      onResponse: (client, r) => {
+        const c = get().clients.find((x) => x.id === client);
+        if (c) recordResponse(appKey(c), r);
       },
     });
   },
