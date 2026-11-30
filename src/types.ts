@@ -81,6 +81,16 @@ export interface Settings {
   adbPath: string;
   // the frontend's own (passed through by Rust)
   theme?: "auto" | "light" | "dark";
+  /** colour scheme ids (lib/themes.ts) for the light and the dark look */
+  lightScheme?: string;
+  darkScheme?: string;
+  /** font families picked in Settings; empty keeps the CSS defaults */
+  fontUi?: string;
+  fontTable?: string;
+  fontMono?: string;
+  fontSizeUi?: number;
+  fontSizeTable?: number;
+  fontSizeCode?: number;
   sidebarWidth?: number;
   compact?: boolean;
   [k: string]: unknown;

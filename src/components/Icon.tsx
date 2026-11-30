@@ -48,6 +48,7 @@ export {
   Terminal,
   Trash2,
   TriangleAlert,
+  Type,
   WrapText,
   X,
 } from "lucide-react";

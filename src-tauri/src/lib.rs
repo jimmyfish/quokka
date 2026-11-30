@@ -2,6 +2,7 @@ mod adb;
 mod appdata;
 mod certs;
 mod commands;
+mod fonts;
 mod core;
 mod ios;
 mod paths;
@@ -128,6 +129,7 @@ pub fn run() {
             appdata::mocks_load,
             appdata::mocks_save,
             profile::profile_sample,
+            fonts::list_fonts,
         ])
         .run(tauri::generate_context!())
         .expect("error while running quokka");

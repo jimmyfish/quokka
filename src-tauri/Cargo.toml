@@ -30,6 +30,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring", "x509-parser"] }
 x509-parser = "0.18"
 base64 = "0.22"
+fontdb = { version = "0.23", default-features = false, features = ["fs", "memmap"] }
 time = "0.3"
 
 [profile.release]

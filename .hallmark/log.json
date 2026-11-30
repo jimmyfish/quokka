@@ -6,6 +6,36 @@
   "genre": "modern-minimal",
   "axes": "kept",
   "hero": "none (app screen)",
+  "nav": "settings sections list",
+  "footer": "Done",
+  "imagery": "none",
+  "photos": [],
+  "entry": "Settings dialog: Appearance / Devices / Connections",
+  "sections": [
+   "Appearance: theme, light and dark schemes (12 Ghostty schemes + 2 built-in), interface, table and code fonts with sizes, live sample",
+   "Devices: Android and iOS switches, adb path",
+   "Connections: ports, certificate authority"
+  ],
+  "signature": "a live sample of the three fonts in the picked scheme",
+  "waived": [
+   "7b",
+   "26b"
+  ],
+  "open": [
+   "56 (false positive, separate scroll containers)"
+  ],
+  "fingerprint": "section list + row list with switches",
+  "prompt": "reuse theme and font settings from the sibling apps",
+  "date": "2026-11-30",
+  "mode": "build"
+ },
+ {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "project",
+  "genre": "modern-minimal",
+  "axes": "kept",
+  "hero": "none (app screen)",
   "nav": "the project sidebar, kept",
   "footer": "none (app screen)",
   "imagery": "none",

@@ -14,20 +14,64 @@ import { PluginConsole } from "./components/PluginConsole";
 import { ConnectionsPane } from "./components/ConnectionsPane";
 import { WorkHead } from "./components/WorkHead";
 import { pluginMeta } from "./lib/plugins";
+import { DEFAULT_SCHEME, findScheme, isDark, schemeTokens } from "./lib/themes";
 import { Cable, ListTree, Settings2, ico, icoLg } from "./components/Icon";
 
 const SIDEBAR_DEFAULT = 280;
 const SIDEBAR_MIN = 220;
 const SIDEBAR_MAX = 520;
 
-/** Auto follows the OS; light and dark are tokens.css under data-theme. */
+/**
+ * Theme picks the look (Auto follows the OS), the look picks a slot, the slot holds a colour scheme.
+ * Built-in schemes are tokens.css under data-theme; any other scheme also writes its tokens inline on :root.
+ */
 function useTheme() {
-  const theme = useStore((s) => s.settings.theme) ?? "auto";
+  const theme = useStore((st) => st.settings.theme) ?? "auto";
+  const lightScheme = useStore((st) => st.settings.lightScheme) ?? DEFAULT_SCHEME.light;
+  const darkScheme = useStore((st) => st.settings.darkScheme) ?? DEFAULT_SCHEME.dark;
+  const [osDark, setOsDark] = useState(() => window.matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const on = () => setOsDark(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === "auto") delete root.dataset.theme;
-    else root.dataset.theme = theme;
-  }, [theme]);
+    const look = theme === "auto" ? (osDark ? "dark" : "light") : theme;
+    const id = look === "dark" ? darkScheme : lightScheme;
+    const scheme = findScheme(id);
+    const vars = scheme ? schemeTokens(scheme) : {};
+    root.dataset.theme = scheme ? (isDark(scheme) ? "dark" : "light") : id === "quokka-dark" ? "dark" : id === "quokka-light" ? "light" : look;
+    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+    return () => {
+      for (const k of Object.keys(vars)) root.style.removeProperty(k);
+    };
+  }, [theme, osDark, lightScheme, darkScheme]);
+}
+
+const UI_FALLBACK = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO_FALLBACK = "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+/** A family picked in Settings ("JetBrains Mono") becomes a quoted stack with system fallbacks; a full stack is used as is. */
+function stack(font: string | undefined, fallback: string): string | undefined {
+  const f = font?.trim();
+  if (!f) return undefined;
+  return f.includes(",") ? f : `"${f.replace(/"/g, "")}", ${fallback}`;
+}
+
+/** The three user fonts and their sizes as tokens on <html>; empty settings keep the CSS defaults. */
+function useTypeTokens() {
+  const s = useStore((st) => st.settings);
+  useEffect(() => {
+    const root = document.documentElement.style;
+    const set = (prop: string, v: string | undefined) => (v ? root.setProperty(prop, v) : root.removeProperty(prop));
+    set("--font-ui", stack(s.fontUi, UI_FALLBACK));
+    set("--font-table", stack(s.fontTable, MONO_FALLBACK));
+    set("--font-mono", stack(s.fontMono, MONO_FALLBACK));
+    set("--font-size-ui", s.fontSizeUi ? `${s.fontSizeUi}px` : undefined);
+    set("--font-size-table", s.fontSizeTable ? `${s.fontSizeTable}px` : undefined);
+    set("--font-size-code", s.fontSizeCode ? `${s.fontSizeCode}px` : undefined);
+  }, [s.fontUi, s.fontTable, s.fontMono, s.fontSizeUi, s.fontSizeTable, s.fontSizeCode]);
 }
 
 /** Title strip: the server's state, beside the native traffic lights. Drag it to move the window. */
@@ -141,6 +185,7 @@ export default function App() {
   const [liveWidth, setLiveWidth] = useState<number | null>(null);
   const width = liveWidth ?? settings.sidebarWidth ?? SIDEBAR_DEFAULT;
   useTheme();
+  useTypeTokens();
 
   useEffect(() => {
     void useStore.getState().init();
