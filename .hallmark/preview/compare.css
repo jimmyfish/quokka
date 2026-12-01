@@ -7,7 +7,7 @@
 
 /* ---------- the status chip: the Response subtab's tinted badge, as a picker cell ---------- */
 .hi-st {
-  display: inline-block; padding: 0 var(--space-2xs); border-radius: var(--radius-pill); text-align: center;
+  display: inline-block; padding: 0 var(--space-2xs); border-radius: 4px; text-align: center;
   font: 600 var(--text-xs)/1.6 var(--font-mono); font-variant-numeric: tabular-nums;
   color: var(--st, var(--color-ink-2)); background: color-mix(in srgb, var(--st, var(--color-muted)) 14%, transparent);
 }
@@ -31,12 +31,16 @@
 /* the list: the .menu kit, full width of the trigger, columns aligned across rows */
 .menu.hi-list {
   left: 0; right: 0; max-height: 280px; overflow-y: auto;
-  display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) 16px; align-content: start;
+  display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) 16px; column-gap: var(--space-sm); align-content: start;
 }
+/* a subgrid row's own padding is not added to the shared tracks (WebKit), so the last cell overflowed by it:
+ * the row has none, and its edge cells carry the inset as margins, which the tracks do size for */
 .hi-list .hi-opt {
-  display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-sm);
+  display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: 0;
   font-size: var(--text-sm); white-space: nowrap;
 }
+.hi-list .hi-opt > :first-child { margin-left: var(--space-sm); }
+.hi-list .hi-opt > :last-child { margin-right: var(--space-sm); }
 .hi-list .hi-opt:hover, .hi-list .hi-opt.is-hover, .hi-list .hi-opt[data-active] { background: var(--color-paper-3); }
 .hi-list .hi-opt:active, .hi-list .hi-opt.is-active { background: var(--color-rule); }
 .hi-list .hi-opt:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
