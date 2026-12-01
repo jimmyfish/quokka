@@ -5,6 +5,8 @@ mod commands;
 mod fonts;
 mod core;
 mod ios;
+#[cfg(target_os = "macos")]
+mod iphone;
 mod paths;
 mod profile;
 mod record;
@@ -133,6 +135,8 @@ pub fn run() {
                 let core = core.clone();
                 tauri::async_runtime::spawn(async move { server::start(core).await });
             }
+            #[cfg(target_os = "macos")]
+            iphone::start(core.clone());
             core::start_discovery(core);
             Ok(())
         })

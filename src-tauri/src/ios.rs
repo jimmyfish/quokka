@@ -1,6 +1,6 @@
 //! iOS simulators through `xcrun simctl` (Xcode). Simulators share the Mac's loopback, so apps reach our ports
 //! directly, and their sandbox is a folder on this disk, so the certificate exchange is a file write.
-//! Physical iPhones need idb and usbmux port forwarding: not supported yet.
+//! Physical iPhones are in iphone.rs.
 
 use std::process::Stdio;
 use std::time::Duration;

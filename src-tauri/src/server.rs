@@ -11,7 +11,8 @@
 //!   its answers `{id, success|error}`, and its own `{method: "execute", params: {api, method, params}}`.
 //!
 //! Both listen on loopback only: apps reach them through `adb reverse`, the simulator's shared loopback, or
-//! usbmux forwarding. Flipper listens on every interface; nothing on the network needs these ports.
+//! the USB tunnel to a physical iPhone (src/iphone.rs). Flipper listens on every interface; nothing on the
+//! network needs these ports.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
@@ -332,15 +333,16 @@ async fn process_csr(core: &CoreRef, q: &ClientQuery, csr: &str, dest: &str) -> 
         }
         "iOS" => {
             // a simulator's sandbox is a folder on this Mac: .../CoreSimulator/Devices/<udid>/data/Containers/...
-            let udid = dest
-                .split("/Devices/")
-                .nth(1)
-                .and_then(|r| r.split('/').next())
-                .filter(|u| !u.is_empty())
-                .ok_or("Physical iPhones are not supported yet (they need idb). Use a simulator.")?
-                .to_string();
-            write_local(dest, &auth.ca_pem, &client_cert).await?;
-            Ok(udid)
+            let sim = dest.split("/Devices/").nth(1).and_then(|r| r.split('/').next()).filter(|u| !u.is_empty());
+            if let Some(udid) = sim {
+                write_local(dest, &auth.ca_pem, &client_cert).await?;
+                return Ok(udid.to_string());
+            }
+            // otherwise it is on a phone, reached over USB
+            #[cfg(target_os = "macos")]
+            return crate::iphone::deliver(&app, dest, &csr, &auth.ca_pem, &client_cert).await;
+            #[cfg(not(target_os = "macos"))]
+            Err("Physical iPhones need a Mac".into())
         }
         "MacOS" | "Windows" => {
             write_local(dest, &auth.ca_pem, &client_cert).await?;
