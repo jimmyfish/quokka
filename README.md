@@ -20,8 +20,11 @@ window, Rust for everything that talks to devices and apps.
 | Preferences | `Preferences` plugin | edit and delete in place, live changes |
 | Databases | `Databases` plugin | tables page by page, structure, SQL |
 | UI Debugger | `ui-debugger` plugin | view tree, snapshot with hit testing, attributes |
+| Layout Inspector | `Inspector` plugin | view tree, search, edit attributes, pick a view on the device |
+| Developer options overlays | `adb` (`debug.hwui.overdraw`, …) | overdraw, GPU bars, layout bounds (Android) |
 | Any other plugin | plugin console | every message it sends, and calls to its methods |
-| Screenshots | `adb exec-out screencap`, `simctl io screenshot` | |
+| Screenshots | `adb exec-out screencap`, `simctl io screenshot` | copy, save as PNG |
+| Screen recording | `adb shell screenrecord`, `simctl io recordVideo` | Android stops at 3 minutes; review, then save or discard |
 
 ## How apps connect
 

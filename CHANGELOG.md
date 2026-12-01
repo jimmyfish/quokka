@@ -4,7 +4,7 @@ All notable changes to quokka are listed here. The format follows [Keep a Change
 
 Each version's section becomes its GitHub release notes and the notes the in-app updater shows, so write it before tagging.
 
-## [0.1.0] - 2026-11-30
+## [0.1.0] - 2026-12-01
 
 First release. quokka is a desktop debugger for apps built with the Flipper SDK: it speaks Flipper's wire protocol, so apps that embed FlipperKit connect to it unchanged.
 
@@ -18,7 +18,10 @@ First release. quokka is a desktop debugger for apps built with the Flipper SDK:
 - **Mocks.** Edit a response and the app gets it in place of the server's (Android).
 - **Profiler.** CPU, memory, frames and threads once a second for any running app.
 - **Preferences, Databases and UI Debugger** panes, and a plugin console for every other plugin.
-- **Screenshots** from Android devices and iOS simulators.
+- **Layout Inspector.** The legacy `Inspector` plugin: browse the view tree, search it, edit attributes in place and pick a view by tapping it on the device.
+- **Developer options overlays.** Turn overdraw, GPU bars and layout bounds on and off on Android devices from the UI Debugger and Layout Inspector panes.
+- **Screenshots** from Android devices and iOS simulators: copy to the clipboard or save as PNG.
+- **Screen recording** from Android devices (up to 3 minutes) and iOS simulators. Review the video, then save or discard it.
 - **Settings.** Light and dark themes, interface, table and code fonts, Android and iOS sources, `adb` path, connection ports, the certificate authority and response history size.
 - **In-app updates.** quokka checks GitHub for a new release when it opens, shows a chip in the title strip, and installs the signed update and relaunches. Settings > Updates and the app menu's "Check for Updates…" do the same on demand.
 

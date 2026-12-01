@@ -1,26 +1,26 @@
 # Graph Report - quokka  (2026-12-01)
 
 ## Corpus Check
-- 75 files · ~71,715 words
+- 75 files · ~74,647 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 38 file(s) not represented in the graph (top: .css 33, (none) 2, .lock 1)
-- WARNING: 38 of 139 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 39 file(s) not represented in the graph (top: .css 34, (none) 2, .lock 1)
+- WARNING: 39 of 143 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
-- 1093 nodes · 2618 edges · 50 communities (45 shown, 5 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 33 edges (avg confidence: 0.83)
+- 1100 nodes · 2634 edges · 50 communities (45 shown, 5 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 35 edges (avg confidence: 0.83)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6f80b89`
+- Built from commit: `d1abf956`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - server.rs
-- useStore
-- PluginConsole.tsx
+- Modals.tsx
 - NetworkPane.tsx
+- HistoryView.tsx
 - adb.rs
 - Sidebar.tsx
 - App Data, Settings, Paths
@@ -29,7 +29,7 @@
 - Certificate Authority
 - Docs and Project Rules
 - with
-- LogsPane.tsx
+- errText
 - Tauri Config
 - TypeScript Config
 - macOS Menu
@@ -38,7 +38,7 @@
 - UpdateChip.tsx
 - profile.rs
 - record.rs
-- Modals.tsx
+- UpdateCard
 - themes.ts
 - ClientConn
 - ProfilerPane.tsx
@@ -46,10 +46,10 @@
 - ios.rs
 - core.rs
 - NetworkPane.tsx
-- core.rs
+- start_discovery
 - with
-- profile.ts
-- commands.rs
+- store.ts
+- NetBits.tsx
 - release.yml
 - steps
 - build
@@ -57,25 +57,25 @@
 - steps
 - include
 - updater-manifest
-- LayoutPane.tsx
+- Authority
 - WorkHead.tsx
 - App.tsx
-- exec_with
+- useColumns.tsx
 - types.ts
 - JsonView.tsx
-- PrefsPane.tsx
+- serve_client
 
 ## God Nodes (most connected - your core abstractions)
 1. `useStore` - 41 edges
-2. `errText()` - 38 edges
+2. `errText()` - 39 edges
 3. `Core` - 38 edges
 4. `touch()` - 36 edges
 5. `useVersion()` - 27 edges
 6. `react` - 27 edges
 7. `ico` - 22 edges
 8. `ClientConn` - 19 edges
-9. `ClientInfo` - 17 edges
-10. `clientData()` - 17 edges
+9. `appKey()` - 17 edges
+10. `ClientInfo` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `profile_sample()` --references--> `CoreState`  [INFERRED]
@@ -86,8 +86,8 @@
   src-tauri/src/server.rs → src-tauri/src/core.rs
 - `sample()` --calls--> `now_ms()`  [INFERRED]
   src-tauri/src/profile.rs → src-tauri/src/core.rs
-- `start_discovery()` --calls--> `xcrun_available()`  [EXTRACTED]
-  src-tauri/src/core.rs → src-tauri/src/ios.rs
+- `CLAUDE.md agent instructions (mirror of AGENTS.md)` --semantically_similar_to--> `AGENTS.md agent instructions`  [INFERRED] [semantically similar]
+  CLAUDE.md → AGENTS.md
 
 ## Import Cycles
 - None detected.
@@ -100,56 +100,56 @@
 ## Communities (50 total, 5 thin omitted)
 
 ### Community 0 - "server.rs"
-Cohesion: 0.11
-Nodes (23): device_with_csr(), csr_app_id(), sanitize(), CoreRef, accept_insecure(), accept_secure(), app_name(), bind() (+15 more)
+Cohesion: 0.12
+Nodes (14): CoreRef, start_flusher(), accept_insecure(), accept_secure(), bind(), builds_flipper_client_ids(), client_id(), device_logs() (+6 more)
 
-### Community 1 - "useStore"
+### Community 1 - "Modals.tsx"
+Cohesion: 0.08
+Nodes (28): AppearancePane(), b64Bytes(), ConnectionsPane(), DevicesPane(), FOLDERS, FontRow(), kb(), lastPart() (+20 more)
+
+### Community 2 - "NetworkPane.tsx"
 Cohesion: 0.16
-Nodes (21): App(), AppStrip(), AppearancePane(), ConnectionsPane(), DevicesPane(), FontRow(), lastPart(), Modals() (+13 more)
+Nodes (16): react, HistoryView(), HeaderTable(), StatusLine(), COLUMNS, Detail(), NetworkPane(), View (+8 more)
 
-### Community 2 - "PluginConsole.tsx"
-Cohesion: 0.33
-Nodes (7): react, PluginConsole(), load(), useSplit(), VirtualList(), clearRaw(), RawMsg
-
-### Community 3 - "NetworkPane.tsx"
-Cohesion: 0.06
-Nodes (64): bodyLines(), COLUMNS, Compare(), CompareWith(), Detail(), DiffBlock(), HeaderDiff(), HistoryView() (+56 more)
+### Community 3 - "HistoryView.tsx"
+Cohesion: 0.18
+Nodes (21): bodyLines(), COLUMNS, Compare(), CompareWith(), Detail(), DiffBlock(), HeaderDiff(), PickSummary() (+13 more)
 
 ### Community 4 - "adb.rs"
-Cohesion: 0.15
-Nodes (24): AdbDevice, check_args(), devices(), exec_as_app(), find(), is_executable(), LogLine, overlays() (+16 more)
+Cohesion: 0.08
+Nodes (41): AdbDevice, check_args(), devices(), exec_as_app(), exec_with(), find(), is_executable(), LogLine (+33 more)
 
 ### Community 5 - "Sidebar.tsx"
-Cohesion: 0.11
-Nodes (14): AppRows(), DeviceRows(), kindLabel(), NetCount(), osIcon(), pluginIcon(), RecLabel(), useVersion() (+6 more)
+Cohesion: 0.12
+Nodes (12): AppRows(), DeviceRows(), kindLabel(), NetCount(), osIcon(), pluginIcon(), RecLabel(), KNOWN (+4 more)
 
 ### Community 6 - "App Data, Settings, Paths"
-Cohesion: 0.07
-Nodes (37): push, branches, paths, app_dir(), append_blocking(), history_append(), history_clear(), HISTORY_DEFAULT (+29 more)
+Cohesion: 0.06
+Nodes (41): on, push, schedule, workflow_dispatch, branches, paths, cron, app_dir() (+33 more)
 
 ### Community 7 - "Frontend Dependencies"
 Cohesion: 0.06
-Nodes (43): dependencies, lucide-react@1.84.0, react@^18.3.1, react-dom@^18.3.1, @tauri-apps/api@~2.12.0, @tauri-apps/plugin-dialog@^2.0.0, @tauri-apps/plugin-opener@^2, @tauri-apps/plugin-process@^2 (+35 more)
+Nodes (42): dependencies, lucide-react@1.84.0, react@^18.3.1, react-dom@^18.3.1, @tauri-apps/api@~2.12.0, @tauri-apps/plugin-dialog@^2.0.0, @tauri-apps/plugin-opener@^2, @tauri-apps/plugin-process@^2 (+34 more)
 
 ### Community 8 - "data.ts"
 Cohesion: 0.09
-Nodes (49): Cell(), DatabasesPane(), DataTab(), Db, ExecResult, Grid(), Page, SqlTab() (+41 more)
+Nodes (46): css(), draftOf(), hex(), InspectorPane(), isFolder(), isWrapped(), parseColor(), parseDraft() (+38 more)
 
 ### Community 9 - "Certificate Authority"
-Cohesion: 0.08
-Nodes (16): Authority, CA_CN, CA_ORG, CSR_FILE, CsrKey, DEVICE_CA_FILE, DEVICE_CLIENT_CERT_FILE, make_ca() (+8 more)
+Cohesion: 0.10
+Nodes (10): CA_CN, CA_ORG, csr_app_id(), CSR_FILE, CsrKey, DEVICE_CA_FILE, DEVICE_CLIENT_CERT_FILE, parse_csr() (+2 more)
 
 ### Community 10 - "Docs and Project Rules"
 Cohesion: 0.07
 Nodes (36): AGENTS.md agent instructions, CSS class area prefixes (gql-, mq-, kf-, upd-), GRAPH_REPORT.md (communities, god nodes), Graphify knowledge graph (graphify-out/), graphify query/path/explain commands, Hallmark preview CSS porting (.hallmark/preview/*.css), git post-commit hook runs graphify update, PostToolUse hook runs graphify update (+28 more)
 
 ### Community 11 - "with"
-Cohesion: 0.06
-Nodes (32): concurrency, cancel-in-progress, group, name, platform, target, jobs, warm (+24 more)
+Cohesion: 0.07
+Nodes (28): concurrency, cancel-in-progress, group, name, platform, target, jobs, warm (+20 more)
 
-### Community 12 - "LogsPane.tsx"
-Cohesion: 0.19
-Nodes (10): clock(), Filter, LETTER, LEVELS, LogsPane(), matcher(), RANK, clearLogs() (+2 more)
+### Community 12 - "errText"
+Cohesion: 0.20
+Nodes (13): Cell(), DatabasesPane(), DataTab(), Db, ExecResult, Grid(), Page, SqlTab() (+5 more)
 
 ### Community 13 - "Tauri Config"
 Cohesion: 0.08
@@ -168,64 +168,64 @@ Cohesion: 0.33
 Nodes (5): description, identifier, permissions, $schema, windows
 
 ### Community 20 - "UpdateChip.tsx"
-Cohesion: 0.13
-Nodes (18): UpdatesPane(), Notes(), UpdateChip(), checkForUpdate(), hasPendingUpdate(), installUpdate(), mb(), message() (+10 more)
+Cohesion: 0.11
+Nodes (17): DEV_BUILD, DevBuild, Notes(), Notes(), UpdateChip(), checkForUpdate(), hasPendingUpdate(), installUpdate() (+9 more)
 
 ### Community 21 - "profile.rs"
-Cohesion: 0.22
-Nodes (17): an_app_not_running_has_no_pid(), android_script(), first_num(), Frames, ios_sample(), Memory, OUT, parse_android() (+9 more)
+Cohesion: 0.20
+Nodes (16): an_app_not_running_has_no_pid(), android_script(), first_num(), Frames, Memory, OUT, parse_android(), parse_frame_line() (+8 more)
 
 ### Community 22 - "record.rs"
 Cohesion: 0.09
-Nodes (25): FontList, list_fonts(), mono_names(), named_mono(), scan(), ANDROID_LIMIT, cancel_recording(), discard_recording() (+17 more)
+Nodes (27): FontList, list_fonts(), mono_names(), named_mono(), scan(), ANDROID_LIMIT, cancel_recording(), discard_recording() (+19 more)
 
-### Community 23 - "Modals.tsx"
-Cohesion: 0.10
-Nodes (21): DEV_BUILD, DevBuild, Github, AboutDialog(), ago(), BuildCard(), ExtLink(), FOLDERS (+13 more)
+### Community 23 - "UpdateCard"
+Cohesion: 0.23
+Nodes (14): AboutDialog(), ago(), BuildCard(), ExtLink(), Line(), Status(), Sun(), Text() (+6 more)
 
 ### Community 24 - "themes.ts"
-Cohesion: 0.17
-Nodes (21): useTheme(), alpha(), BUILTIN, BuiltinId, contrast(), DEFAULT_SCHEME, FAMILIES, findScheme() (+13 more)
+Cohesion: 0.18
+Nodes (18): alpha(), BUILTIN, BuiltinId, contrast(), DEFAULT_SCHEME, FAMILIES, fit(), Ghostty (+10 more)
 
 ### Community 25 - "ClientConn"
-Cohesion: 0.22
+Cohesion: 0.19
 Nodes (4): ClientConn, ClientInfo, error_text(), strings()
 
 ### Community 26 - "ProfilerPane.tsx"
-Cohesion: 0.16
-Nodes (22): Chart(), clock(), exportPoints(), int(), mbf(), niceMax(), pct(), ProfileBody() (+14 more)
+Cohesion: 0.10
+Nodes (41): Chart(), clock(), exportPoints(), int(), mbf(), niceMax(), pct(), ProfileBody() (+33 more)
 
 ### Community 27 - "data.ts"
-Cohesion: 0.10
-Nodes (31): NetworkPane(), addCrash(), bytesToB64(), clearNetwork(), clientCrash(), clientData(), clients, combineBase64() (+23 more)
+Cohesion: 0.08
+Nodes (45): CrashesPane(), clock(), Filter, LETTER, LEVELS, LogsPane(), matcher(), RANK (+37 more)
 
 ### Community 28 - "ios.rs"
-Cohesion: 0.18
-Nodes (11): booted(), JsonObjects, labels_runtimes(), log_command(), parse_entry(), runtime_label(), screenshot(), simctl() (+3 more)
+Cohesion: 0.22
+Nodes (12): start_simlog(), booted(), JsonObjects, labels_runtimes(), log_command(), parse_entry(), runtime_label(), screenshot() (+4 more)
 
 ### Community 29 - "core.rs"
-Cohesion: 0.17
-Nodes (5): ClientMessage, ConnRecord, Core, DeviceInfo, ServerStatus
+Cohesion: 0.11
+Nodes (8): ClientMessage, ConnRecord, Core, DeviceInfo, LogEntry, register_log_task(), ServerStatus, start_logcat()
 
 ### Community 30 - "NetworkPane.tsx"
-Cohesion: 0.14
-Nodes (20): Editor(), headersText(), METHODS, MocksView(), parseHeaders(), draftFrom(), appKey(), DROP (+12 more)
-
-### Community 31 - "core.rs"
 Cohesion: 0.12
-Nodes (7): LogEntry, now_ms(), register_log_task(), start_discovery(), start_flusher(), start_logcat(), start_simlog()
+Nodes (23): Editor(), headersText(), METHODS, MocksView(), parseHeaders(), statusClass(), draftFrom(), appKey() (+15 more)
+
+### Community 31 - "start_discovery"
+Cohesion: 0.29
+Nodes (4): adb_path(), now_ms(), start_discovery(), xcrun_available()
 
 ### Community 32 - "with"
 Cohesion: 0.15
 Nodes (13): with, args, includeUpdaterJson, key, path, releaseId, restore-keys, save-if (+5 more)
 
-### Community 33 - "profile.ts"
+### Community 33 - "store.ts"
 Cohesion: 0.15
-Nodes (20): touch(), clearRecording(), COLUMNS, HEADERS, listing, MAX_POINTS, mb(), persist() (+12 more)
+Nodes (19): api, early, HISTORY_DEFAULT, HISTORY_SIZES, lists, loadHistory(), loading, recordResponse() (+11 more)
 
-### Community 34 - "commands.rs"
-Cohesion: 0.22
-Nodes (14): android_device(), clear_device_logs(), client_call(), client_send(), connection_log(), CoreState, debug_overlays(), list_clients() (+6 more)
+### Community 34 - "NetBits.tsx"
+Cohesion: 0.20
+Nodes (17): JsonView(), BodyView(), JsonMode, JsonText(), MODES, b64ToBytes(), NetRequest, Body (+9 more)
 
 ### Community 35 - "release.yml"
 Cohesion: 0.25
@@ -241,7 +241,7 @@ Nodes (7): name, needs, runs-on, strategy, build, fail-fast, matrix
 
 ### Community 38 - "CHANGELOG.md"
 Cohesion: 0.29
-Nodes (5): [0.1.0] - 2026-11-30, Added, Changelog, Known limitations, Shipping a release
+Nodes (5): [0.1.0] - 2026-12-01, Added, Changelog, Known limitations, Shipping a release
 
 ### Community 39 - "steps"
 Cohesion: 0.33
@@ -255,49 +255,49 @@ Nodes (5): bundles, name, platform, target, include
 Cohesion: 0.40
 Nodes (5): updater-manifest, uses, needs, runs-on, steps
 
-### Community 42 - "LayoutPane.tsx"
-Cohesion: 0.30
-Nodes (10): absBounds(), Attr(), Id, inspectableKind(), LayoutPane(), loadCols(), show(), useThreeCols() (+2 more)
+### Community 42 - "Authority"
+Cohesion: 0.20
+Nodes (7): Authority, make_ca(), not_after(), now(), pem_to_der(), random_serial(), signs_a_csr_and_verifies_the_chain()
 
 ### Community 43 - "WorkHead.tsx"
-Cohesion: 0.25
-Nodes (12): RecPill(), WorkHead(), api, ANDROID_LIMIT_S, canRecord(), clock(), LiveRec, startRec() (+4 more)
+Cohesion: 0.21
+Nodes (13): zustand, RecPill(), WorkHead(), ANDROID_LIMIT_S, canRecord(), clock(), LiveRec, startRec() (+5 more)
 
 ### Community 44 - "App.tsx"
-Cohesion: 0.12
-Nodes (13): stack(), useTypeTokens(), Work(), Check(), ConnectionsPane(), CrashesPane(), ico, icoLg (+5 more)
+Cohesion: 0.14
+Nodes (20): App(), AppStrip(), stack(), useTheme(), useTypeTokens(), Work(), Check(), ConnectionsPane() (+12 more)
 
-### Community 45 - "exec_with"
-Cohesion: 0.47
-Nodes (4): exec_with(), RunAsError, Other, Refused
+### Community 45 - "useColumns.tsx"
+Cohesion: 0.23
+Nodes (9): Column, load(), merge(), save(), Saved, Sort, sortBy(), useColumns() (+1 more)
 
 ### Community 46 - "types.ts"
-Cohesion: 0.12
-Nodes (23): @tauri-apps/api, autoSelect(), connKey(), DEFAULTS, Modal, onClients(), profiled, SettingsSection (+15 more)
+Cohesion: 0.13
+Nodes (16): @tauri-apps/api, Cell(), parseAs(), Prefs, PrefsPane(), typeOf(), State, ClientInfo (+8 more)
 
-### Community 48 - "PrefsPane.tsx"
-Cohesion: 0.43
-Nodes (6): Cell(), parseAs(), Prefs, PrefsPane(), typeOf(), ClientData
+### Community 48 - "serve_client"
+Cohesion: 0.23
+Nodes (9): device_with_csr(), sanitize(), app_name(), ClientQuery, process_csr(), serve_client(), upgrade(), write_local() (+1 more)
 
 ## Knowledge Gaps
-- **16 isolated node(s):** `quokka`, `Android`, `Ios`, `#root mount element`, `CSS class area prefixes (gql-, mq-, kf-, upd-)` (+11 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 318 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **16 isolated node(s):** `Android`, `Ios`, `quokka`, `#root mount element`, `CSS class area prefixes (gql-, mq-, kf-, upd-)` (+11 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 319 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `PluginConsole.tsx` to `NetworkPane.tsx`, `Frontend Dependencies`, `data.ts`, `LayoutPane.tsx`, `WorkHead.tsx`, `App.tsx`, `LogsPane.tsx`, `JsonView.tsx`, `PrefsPane.tsx`, `UpdateChip.tsx`, `Modals.tsx`, `ProfilerPane.tsx`, `NetworkPane.tsx`?**
-  _High betweenness centrality (0.028) - this node is a cross-community bridge._
-- **What connects `quokka`, `Android`, `Ios` to the rest of the system?**
+- **Why does `paths` connect `App Data, Settings, Paths` to `server.rs`, `Certificate Authority`, `adb.rs`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
+- **What connects `Android`, `Ios`, `quokka` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `server.rs` be split into smaller, more focused modules?**
-  _Cohesion score 0.10953058321479374 - nodes in this community are weakly interconnected._
-- **Why does `paths` connect `App Data, Settings, Paths` to `server.rs`, `Certificate Authority`, `commands.rs`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
-- **Should `NetworkPane.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06329113924050633 - nodes in this community are weakly interconnected._
-- **Why does `push` connect `App Data, Settings, Paths` to `with`?**
-  _High betweenness centrality (0.017) - this node is a cross-community bridge._
+  _Cohesion score 0.12433862433862433 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `NetworkPane.tsx` to `Modals.tsx`, `NetBits.tsx`, `HistoryView.tsx`, `Frontend Dependencies`, `data.ts`, `WorkHead.tsx`, `App.tsx`, `errText`, `types.ts`, `JsonView.tsx`, `useColumns.tsx`, `UpdateChip.tsx`, `ProfilerPane.tsx`, `data.ts`, `NetworkPane.tsx`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Should `Modals.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.08333333333333333 - nodes in this community are weakly interconnected._
+- **Should `adb.rs` be split into smaller, more focused modules?**
+  _Cohesion score 0.08272859216255443 - nodes in this community are weakly interconnected._
 - **Should `Sidebar.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.10837438423645321 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12 - nodes in this community are weakly interconnected._
