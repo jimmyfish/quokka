@@ -4,6 +4,61 @@
 .hi-with { display: flex; align-items: center; gap: var(--space-xs); margin-bottom: var(--space-xs); font-size: var(--text-sm); }
 .hi-with .field { flex: 1; min-width: 0; }
 .hi-note { font-size: var(--text-sm); margin-bottom: var(--space-xs); }
+
+/* the status chip: the Response subtab's tinted badge, as a picker cell */
+.hi-st {
+  display: inline-block; padding: 0 var(--space-2xs); border-radius: var(--radius-pill); text-align: center;
+  font: 600 var(--text-xs)/1.6 var(--font-mono); font-variant-numeric: tabular-nums;
+  color: var(--st, var(--color-ink-2)); background: color-mix(in srgb, var(--st, var(--color-muted)) 14%, transparent);
+}
+.hi-st.st-2 { --st: var(--st-2); } .hi-st.st-3 { --st: var(--st-3); } .hi-st.st-4 { --st: var(--st-4); } .hi-st.st-5 { --st: var(--st-5); }
+
+/* the picker: a .field button that opens a .menu listbox */
+.hi-with .menu-anchor { flex: 1; min-width: 0; }
+.hi-pick {
+  display: flex; align-items: center; gap: var(--space-xs); width: 100%; text-align: left; font-size: var(--text-sm);
+  transition: border-color var(--dur-micro) var(--ease-out);
+}
+.hi-pick:hover { border-color: var(--color-muted); }
+.hi-pick:active { background: var(--color-paper-3); }
+.hi-pick[aria-expanded="true"] { border-color: var(--color-focus); }
+.hi-pick:disabled { cursor: not-allowed; color: var(--color-muted); background: var(--color-paper-2); border-color: var(--color-rule); }
+.hi-pick .hi-sum { display: flex; align-items: baseline; gap: var(--space-xs); flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.hi-pick .hi-path { overflow: hidden; text-overflow: ellipsis; }
+.hi-pick > .ico { color: var(--color-muted); transition: transform var(--dur-micro) var(--ease-out); }
+.hi-pick[aria-expanded="true"] > .ico { transform: rotate(180deg); }
+
+/* the list: the .menu kit, full width of the trigger, columns aligned across rows */
+.menu.hi-list {
+  left: 0; right: 0; max-height: 280px; overflow-y: auto;
+  display: grid; grid-template-columns: auto auto auto minmax(0, 1fr) 16px; align-content: start;
+}
+.hi-list .hi-opt {
+  display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-sm);
+  font-size: var(--text-sm); white-space: nowrap;
+}
+.hi-list .hi-opt:hover, .hi-list .hi-opt[data-active] { background: var(--color-paper-3); }
+.hi-list .hi-opt:active { background: var(--color-rule); }
+.hi-list .hi-opt:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.hi-list .hi-opt[aria-selected="true"] { font-weight: 600; }
+.hi-list .hi-opt .ico { color: var(--color-link); }
+.hi-when-c { font-variant-numeric: tabular-nums; }
+.hi-size { color: var(--color-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.hi-list .hi-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted); }
+.hi-sum .hi-path { color: var(--color-muted); }
+
+/* "All statuses": after the picker in the Compare with row */
+.hi-with .hi-all { display: inline-flex; align-items: center; gap: var(--space-2xs); flex-shrink: 0; color: var(--color-ink); white-space: nowrap; cursor: pointer; }
+.hi-all input { width: 14px; height: 14px; margin: 0; accent-color: var(--color-accent); cursor: pointer; transition: transform var(--dur-micro) var(--ease-out); }
+.hi-all input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hi-all:hover input { filter: brightness(0.95); }
+.hi-all:active input { transform: scale(0.9); }
+
+/* the body diff while it is computed */
+.hi-wait { display: flex; align-items: center; gap: var(--space-xs); min-height: var(--control); color: var(--color-muted); font-size: var(--text-sm); }
+.hi-wait .spinner { width: 14px; height: 14px; }
+
+@media (prefers-reduced-motion: reduce) { .hi-pick, .hi-pick > .ico, .hi-all input { transition: none; } }
 .hi-count { font: 600 var(--text-sm) var(--font-mono); margin-bottom: var(--space-2xs); }
 .hi-add { color: var(--m-get); }
 .hi-del { color: var(--color-error); }

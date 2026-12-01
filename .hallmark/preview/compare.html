@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of the Compare tab in quokka: it compares a response only with earlier responses that have the same status code, a custom picker whose rows lead with a status chip tinted by class, and an All statuses checkbox to compare across codes.">
+<title>quokka · compare preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/components/NetBits.css">
+<link rel="stylesheet" href="../../src/components/HistoryView.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="compare.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="same" selected>Same status only (default)</option>
+      <option value="open">Picker open, same status</option>
+      <option value="openall">Picker open, all statuses</option>
+      <option value="all">All statuses on, a 400 picked</option>
+      <option value="nosame">No other 200, but other statuses exist</option>
+      <option value="onlysame">Every other response is a 200 (no toggle)</option>
+      <option value="none">No other response (unchanged)</option>
+      <option value="loading">Body diff loading</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage">
+    <div class="detail pv-detail">
+      <div class="detail-head">
+        <span class="pill nt-method m-get">GET</span>
+        <span class="title selectable" title="https://api.example.com/v1/orders?page=2">https://api.example.com/v1/orders?page=2</span>
+        <button type="button" class="icon-btn" title="Copy as cURL" aria-label="Copy as cURL"><svg aria-hidden="true" class="ico"><use href="#i-term"/></svg></button>
+        <button type="button" class="icon-btn" title="Mock this response" aria-label="Mock this response"><svg aria-hidden="true" class="ico"><use href="#i-flask"/></svg></button>
+        <button type="button" class="icon-btn" title="Close" aria-label="Close"><svg aria-hidden="true" class="ico"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="subtabs">
+        <button type="button" class="subtab" aria-pressed="false">Request</button>
+        <button type="button" class="subtab" aria-pressed="false">Response<span class="n st-2">200</span></button>
+        <button type="button" class="subtab" aria-pressed="true">Compare<span class="n" id="count">2</span></button>
+      </div>
+      <div class="detail-body" id="body">
+        <p class="muted">Loading the preview needs scripting; the port renders this from React.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const EP = "GET https://api.example.com/v1/orders";
+  // saved responses from this endpoint, newest first. "e" (the one open) is a 200 at 14:03:21
+  const OTHERS = [
+    { id: "a", at: "14:02:50", status: 400, size: "96 B" },
+    { id: "b", at: "14:01:12", status: 200, size: "1.2 KB" },
+    { id: "c", at: "13:58:40", status: 200, size: "1.1 KB", mock: true },
+    { id: "d", at: "13:55:03", status: 401, size: "64 B", path: "/v1/orders?page=1" },
+  ];
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const chip = (st) => `<span class="hi-st st-${String(st)[0]}">${st}</span>`;
+  const opt = (x, sel, active) =>
+    `<button type="button" class="hi-opt" role="option" aria-selected="${sel}" data-id="${x.id}"${active ? " data-active" : ""}>${chip(x.status)}<span class="hi-when-c">${x.at}</span><span class="hi-size">${x.size}</span><span class="hi-path">${x.mock ? '<span class="pill nt-mock nt-tag">Mock</span>' : ""}${x.path ?? ""}</span>${sel ? icon("check") : "<span></span>"}</button>`;
+  const toggle = (on) => `<label class="hi-all" title="Also list responses with another status code"><input type="checkbox"${on ? " checked" : ""}>All statuses</label>`;
+  // list: the rows on offer, pick: the chosen id, open: list shown, tog: the checkbox html (absent when it would change nothing)
+  const picker = (list, pick, { open = false, tog = "", empty = "" } = {}) => {
+    const x = list.find((y) => y.id === pick);
+    const sum = x
+      ? `<span class="hi-sum">${chip(x.status)}<span class="hi-when-c">${x.at}</span><span class="hi-size">${x.size}</span>${x.mock ? '<span class="pill nt-mock nt-tag">Mock</span>' : ""}${x.path ? `<span class="hi-path">${x.path}</span>` : ""}</span>`
+      : `<span class="hi-sum">${empty}</span>`;
+    const menu = open
+      ? `<div class="menu hi-list" role="listbox" id="hi-list" aria-label="Saved responses">${list.map((y, i) => opt(y, y.id === pick, i === 1)).join("")}</div>`
+      : "";
+    return `<div class="hi-with"><span class="muted" id="hi-lbl">Compare with</span><div class="menu-anchor"><button type="button" class="field hi-pick" id="pick" aria-haspopup="listbox" aria-expanded="${open}" aria-labelledby="hi-lbl pick"${x ? "" : " disabled"}>${sum}${icon("chev")}</button>${menu}</div>${tog}</div>`;
+  };
+  const note = (o, n) => `<p class="muted hi-note">Older ${o}, newer ${n}. Lines marked − are only in the older response, + only in the newer.</p>`;
+  const status = (a, b, ma, mb) =>
+    `<h4>Status</h4><p class="nt-statusline"><span class="st-${String(a)[0]}">${a}</span>${
+      a === b ? '<span class="muted">Same</span>' : `<span class="muted">→</span><strong class="st-${String(b)[0]}">${b}</strong>`
+    }<span class="muted">${ma} ms → ${mb} ms</span></p>`;
+  const hdr = (rows, same) =>
+    `<h4>Headers</h4><table class="kv hi-hdr selectable"><tbody>${rows
+      .map(([k, was, now]) => `<tr><td title="${k}">${k}</td><td>${was ? `<div class="hi-del">− ${was}</div>` : ""}${now ? `<div class="hi-add">+ ${now}</div>` : ""}</td></tr>`)
+      .join("")}</tbody></table><p class="muted hi-note">${same} more unchanged</p>`;
+  const line = (t, a, b, text) =>
+    `<div class="hi-line hi-${t === "+" ? "plus" : t === "-" ? "minus" : "same"}" role="row"><span class="hi-n">${t !== "+" ? a : ""}</span><span class="hi-n">${t !== "-" ? b : ""}</span><span class="hi-sign" aria-hidden="true">${t === "=" ? " " : t === "+" ? "+" : "−"}</span><span class="hi-text">${text}</span></div>`;
+  const diff = (added, removed, rows) =>
+    `<h4>Body</h4><p class="hi-count"><span class="hi-add">+${added}</span> <span class="hi-del">−${removed}</span> lines</p><div class="hi-diff selectable" role="table" aria-label="Line differences">${rows.join("")}</div>`;
+
+  const sameBody = diff(2, 2, [
+    line("=", 1, 1, "{"),
+    line("=", 2, 2, '  "items": ['),
+    '<div class="hi-skip" role="row">⋯ 14 unchanged lines</div>',
+    line("-", 17, null, '      "status": "pending",'),
+    line("-", 18, null, '      "total": 120000'),
+    line("+", null, 17, '      "status": "paid",'),
+    line("+", null, 18, '      "total": 125000'),
+    line("=", 19, 19, "    }"),
+    line("=", 20, 20, "  ],"),
+    line("=", 21, 21, '  "page": 2'),
+    line("=", 22, 22, "}"),
+  ]);
+  // older is the 400, newer the 200: the error body goes, the items come
+  const crossBody = diff(21, 3, [
+    line("=", 1, 1, "{"),
+    line("-", 2, null, '  "error": "invalid_page",'),
+    line("-", 3, null, '  "message": "page must be 1 or more"'),
+    line("+", null, 2, '  "items": ['),
+    line("+", null, 3, "    {"),
+    line("+", null, 4, '      "id": "ord_8812",'),
+    line("+", null, 5, '      "status": "paid",'),
+    line("+", null, 6, '      "total": 125000'),
+    line("+", null, 7, "    },"),
+    line("=", 4, 22, "}"),
+  ]);
+
+  const same = OTHERS.filter((x) => x.status === 200);
+  const S = {
+    same: {
+      hint: "Default, closed. The picker shows the compared response: status chip, time, size. It lists only the other 200s. All statuses is off. The Compare count is 2, the same-status matches.",
+      count: 2,
+      html: () => picker(same, "b", { tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
+    },
+    open: {
+      hint: "Picker open: only the two other 200s, status chip first, tinted by class. The check marks the one compared; the shaded row is the keyboard or pointer position. Up and Down move, Enter picks, Esc closes.",
+      count: 2,
+      html: () => picker(same, "b", { open: true, tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
+    },
+    openall: {
+      hint: "All statuses on, picker open: 400 and 401 stand out in amber next to the green 200s. A path shows only when the query differs from the open request. The list scrolls past 280px.",
+      count: 2,
+      html: () => picker(OTHERS, "b", { open: true, tog: toggle(true) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
+    },
+    all: {
+      hint: "All statuses checked: every response from the endpoint is listed, status first, so 400 and 401 are easy to spot. Picking the 400 shows 400 → 200 in Status. The count stays 2: it counts same-status matches.",
+      count: 2,
+      html: () =>
+        picker(OTHERS, "a", { tog: toggle(true) }) +
+        note("14:02:50", "14:03:21") +
+        status(400, 200, 31, 240) +
+        hdr([["content-type", "application/problem+json", "application/json"], ["content-length", "96", "1241"], ["etag", null, 'W/"4d1-9f2"']], 5) +
+        crossBody,
+    },
+    nosame: {
+      hint: "This is the first 200 from the endpoint; the others are 400 and 401. The picker is disabled, the text says why, and the toggle stays, so one click compares across codes. Count 0.",
+      count: 0,
+      html: () =>
+        picker([], null, { tog: toggle(false), empty: "No other 200 response" }) +
+        `<p class="muted">No other 200 response from ${EP} yet. 2 saved responses have another status: check All statuses to compare with them.</p>`,
+    },
+    onlysame: {
+      hint: "Every other saved response is a 200, so All statuses would change nothing: the checkbox is not shown.",
+      count: 2,
+      html: () => picker(same, "b") + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"]], 8) + sameBody,
+    },
+    none: {
+      hint: "No other response from the endpoint at all: the existing text, unchanged, no picker and no toggle.",
+      count: 0,
+      html: () => `<p class="muted">No other response from ${EP} yet. Make the request again in the app, and the two show here side by side.</p>`,
+    },
+    loading: {
+      hint: "While the body diff is computed (large JSON can take a moment): a small spinner and what it is doing. Picker and toggle stay live. The spinner itself was squashed in the app; the shared .spinner rule gets display: inline-block.",
+      count: 2,
+      html: () => picker(same, "b", { tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"]], 8) + '<h4>Body</h4><p class="hi-wait" role="status"><span class="spinner" aria-hidden="true"></span>Comparing the bodies…</p>',
+    },
+  };
+
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    const key = $("pv-state").value;
+    const s = S[key];
+    $("body").innerHTML = s.html();
+    $("count").textContent = s.count;
+    $("pv-hint").textContent = s.hint;
+    location.hash = `${key}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  // the trigger opens and closes the list; a row closes it
+  $("body").addEventListener("click", (e) => {
+    const k = $("pv-state").value;
+    const flip = { same: "open", open: "same", all: "openall", openall: "all", loading: "open" };
+    if ((e.target.closest("#pick") || e.target.closest(".hi-opt")) && flip[k]) {
+      $("pv-state").value = e.target.closest(".hi-opt")?.dataset.id === "a" ? "all" : e.target.closest(".hi-opt") ? (k === "openall" ? "all" : "same") : flip[k];
+      draw();
+    }
+  });
+  // the checkbox flips between the two states it belongs to
+  $("body").addEventListener("change", (e) => {
+    if (!e.target.closest(".hi-all")) return;
+    const k = $("pv-state").value;
+    if (k === "same" || k === "loading") $("pv-state").value = "all";
+    else if (k === "open") $("pv-state").value = "openall";
+    else if (k === "openall") $("pv-state").value = "open";
+    else if (k === "all") $("pv-state").value = "same";
+    else if (k === "nosame") $("pv-state").value = "all";
+    draw();
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  // deep link: compare.html#all/dark
+  const [hs, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

@@ -142,7 +142,7 @@ function Detail({ r, client, onClose, onMock }: { r: NetRequest; client: ClientI
           ))}
         {tab === "compare" &&
           (e && saved ? (
-            <CompareWith e={e} all={saved} />
+            <CompareWith key={e.id} e={e} all={saved} />
           ) : saved ? (
             <p className="muted">This response is no longer in the saved history: only the last {historyLimit} are kept.</p>
           ) : (

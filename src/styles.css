@@ -114,7 +114,7 @@ code { font: var(--text-code) var(--font-mono); }
 .empty p { max-width: 52ch; }
 .error-box { flex: 1; display: grid; place-content: center; justify-items: center; gap: var(--space-xs); padding: var(--space-lg); text-align: center; }
 .error-box .msg { font: var(--text-sm) var(--font-mono); color: var(--color-error); max-width: 60ch; white-space: pre-wrap; }
-.spinner { width: 18px; height: 18px; border: 2px solid var(--color-rule); border-top-color: var(--color-accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+.spinner { display: inline-block; vertical-align: middle; flex-shrink: 0; width: 18px; height: 18px; border: 2px solid var(--color-rule); border-top-color: var(--color-accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-color: var(--color-accent); } }
 

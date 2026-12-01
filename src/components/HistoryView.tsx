@@ -1,5 +1,5 @@
 import "./HistoryView.css";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { appKey } from "../lib/api";
 import { useVersion } from "../lib/data";
 import { diffLines, hunks, stableJson, type DiffOp } from "../lib/diff";
@@ -9,7 +9,7 @@ import { useStore } from "../store";
 import type { ClientInfo, Header, HistoryEntry } from "../types";
 import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
 import { VirtualList } from "./VirtualList";
-import { FlaskConical, Trash2, X, ico } from "./Icon";
+import { Check, ChevronDown, FlaskConical, Trash2, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
 import { useColumns, type Column } from "./useColumns";
 
@@ -167,49 +167,201 @@ function Compare({ older, newer }: { older: HistoryEntry; newer: HistoryEntry })
       <h4>Headers</h4>
       <HeaderDiff a={older.responseHeaders} b={newer.responseHeaders} />
       <h4>Body</h4>
-      {ops ? <DiffBlock ops={ops} /> : <span className="spinner" />}
+      {ops ? (
+        <DiffBlock ops={ops} />
+      ) : (
+        <p className="hi-wait" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Comparing the bodies…
+        </p>
+      )}
     </>
   );
 }
 
-/** The other saved responses from the endpoint of `e` (method, origin and path; the query may differ), newest first. */
-export function sameEndpoint(e: HistoryEntry, all: HistoryEntry[]): HistoryEntry[] {
+/** The other saved responses from the endpoint of `e` (method, origin and path; the query may differ), newest first.
+ *  Only those with the same status code unless `anyStatus`: a 400 diffed against a 200 is all noise. */
+export function sameEndpoint(e: HistoryEntry, all: HistoryEntry[], anyStatus = false): HistoryEntry[] {
   const ep = endpoint(e.method, e.url);
-  return all.filter((x) => x.id !== e.id && endpoint(x.method, x.url) === ep).sort((a, b) => b.at - a.at);
+  return all.filter((x) => x.id !== e.id && (anyStatus || x.status === e.status) && endpoint(x.method, x.url) === ep).sort((a, b) => b.at - a.at);
 }
 
-/** The Compare tab: `e` against another saved response from its endpoint, by default the one just before it. */
+function StatusChip({ status }: { status: number }) {
+  return <span className={`hi-st ${statusClass(status)}`}>{status}</span>;
+}
+
+/** One saved response as the picker shows it: status, time, size. */
+function PickSummary({ x }: { x: HistoryEntry }) {
+  return (
+    <>
+      <StatusChip status={x.status} />
+      <span className="hi-when-c">{when(x.at)}</span>
+      <span className="hi-size">{formatBytes(bodySize(x.responseData))}</span>
+    </>
+  );
+}
+
+/** A listbox of saved responses, each row led by its status tinted by class (a native <select> can't colour an option). */
+function ResponsePicker({ list, value, url, empty, labelId, onPick }: { list: HistoryEntry[]; value?: HistoryEntry; url: string; empty: string; labelId: string; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const base = useId();
+  const optId = (i: number) => `${base}-o${i}`;
+
+  useEffect(() => {
+    if (!open) return;
+    const down = (ev: MouseEvent) => {
+      if (!ref.current?.contains(ev.target as Node)) setOpen(false);
+    };
+    window.addEventListener("mousedown", down);
+    listRef.current?.focus();
+    return () => window.removeEventListener("mousedown", down);
+  }, [open]);
+  useEffect(() => {
+    if (open) document.getElementById(optId(active))?.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, active]);
+
+  const show = () => {
+    setActive(Math.max(0, list.findIndex((x) => x.id === value?.id)));
+    setOpen(true);
+  };
+  const close = () => {
+    setOpen(false);
+    trigger.current?.focus();
+  };
+  const pick = (i: number) => {
+    const x = list[i];
+    if (x) onPick(x.id);
+    close();
+  };
+  const onTriggerKey = (ev: KeyboardEvent) => {
+    if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      ev.preventDefault();
+      show();
+    }
+  };
+  const onListKey = (ev: KeyboardEvent) => {
+    const last = list.length - 1;
+    const move: Record<string, number> = { ArrowDown: Math.min(last, active + 1), ArrowUp: Math.max(0, active - 1), Home: 0, End: last };
+    if (ev.key in move) {
+      ev.preventDefault();
+      setActive(move[ev.key]);
+    } else if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault();
+      pick(active);
+    } else if (ev.key === "Escape" || ev.key === "Tab") {
+      ev.preventDefault();
+      ev.stopPropagation();
+      close();
+    }
+  };
+
+  return (
+    <div className="menu-anchor" ref={ref}>
+      <button
+        ref={trigger}
+        type="button"
+        className="field hi-pick"
+        id={`${base}-t`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-labelledby={`${labelId} ${base}-t`}
+        disabled={!value}
+        onClick={() => (open ? close() : show())}
+        onKeyDown={onTriggerKey}
+      >
+        <span className="hi-sum">
+          {value ? (
+            <>
+              <PickSummary x={value} />
+              {value.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
+              {value.url !== url && <span className="hi-path">{urlPath(value.url)}</span>}
+            </>
+          ) : (
+            empty
+          )}
+        </span>
+        <ChevronDown {...ico} />
+      </button>
+      {open && (
+        <div ref={listRef} className="menu hi-list" role="listbox" tabIndex={-1} aria-labelledby={labelId} aria-activedescendant={optId(active)} onKeyDown={onListKey}>
+          {list.map((x, i) => (
+            <button
+              key={x.id}
+              id={optId(i)}
+              type="button"
+              tabIndex={-1}
+              className="hi-opt"
+              role="option"
+              aria-selected={x.id === value?.id}
+              data-active={i === active || undefined}
+              onMouseMove={() => i !== active && setActive(i)}
+              onClick={() => pick(i)}
+            >
+              <PickSummary x={x} />
+              <span className="hi-path">
+                {x.isMock && <span className="pill nt-mock nt-tag">Mock</span>}
+                {x.url !== url ? urlPath(x.url) : ""}
+              </span>
+              {x.id === value?.id ? <Check {...ico} /> : <span />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The Compare tab: `e` against another saved response from its endpoint, by default the one just before it.
+ *  Only responses with the same status code are offered until "All statuses" is checked. Callers key it by `e.id`. */
 export function CompareWith({ e, all }: { e: HistoryEntry; all: HistoryEntry[] }) {
-  // not memoized: `all` grows in place as responses arrive
-  const others = sameEndpoint(e, all);
+  const [anyStatus, setAnyStatus] = useState(false);
   const [withId, setWithId] = useState<string | null>(null);
+  const labelId = useId();
+  // not memoized: `all` grows in place as responses arrive
+  const every = sameEndpoint(e, all, true);
+  const others = anyStatus ? every : every.filter((x) => x.status === e.status);
   // until one is picked, follow the one just before `e`: the history can still be loading, or grow
   const other = others.find((x) => x.id === withId) ?? others.find((x) => x.at <= e.at) ?? others[0];
   const [older, newer] = other && other.at > e.at ? [e, other] : [other, e];
+  // the toggle only shows when it would add something
+  const otherStatuses = every.filter((x) => x.status !== e.status).length;
 
-  if (others.length === 0)
+  if (every.length === 0)
     return <p className="muted">No other response from {endpoint(e.method, e.url)} yet. Make the request again in the app, and the two show here side by side.</p>;
   return (
     <>
-      <label className="hi-with">
-        <span className="muted">Compare with</span>
-        <select className="field" value={other?.id ?? ""} onChange={(ev) => setWithId(ev.target.value)}>
-          {others.map((x) => (
-            <option key={x.id} value={x.id}>
-              {when(x.at)}, {x.status}
-              {x.isMock ? " (mock)" : ""}, {formatBytes(bodySize(x.responseData))}
-              {x.url !== e.url ? `, ${urlPath(x.url)}` : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-      {older && newer && (
-        <>
-          <p className="muted hi-note">
-            Older {when(older.at)}, newer {when(newer.at)}. Lines marked − are only in the older response, + only in the newer.
-          </p>
-          <Compare older={older} newer={newer} />
-        </>
+      <div className="hi-with">
+        <span className="muted" id={labelId}>
+          Compare with
+        </span>
+        <ResponsePicker list={others} value={other} url={e.url} empty={`No other ${e.status} response`} labelId={labelId} onPick={setWithId} />
+        {otherStatuses > 0 && (
+          <label className="hi-all" title="Also list responses with another status code">
+            <input type="checkbox" checked={anyStatus} onChange={(ev) => setAnyStatus(ev.target.checked)} />
+            All statuses
+          </label>
+        )}
+      </div>
+      {others.length === 0 ? (
+        <p className="muted">
+          No other {e.status} response from {endpoint(e.method, e.url)} yet. {otherStatuses} saved response{otherStatuses === 1 ? " has" : "s have"} another status: check All statuses to compare with
+          {otherStatuses === 1 ? " it" : " them"}.
+        </p>
+      ) : (
+        older &&
+        newer && (
+          <>
+            <p className="muted hi-note">
+              Older {when(older.at)}, newer {when(newer.at)}. Lines marked − are only in the older response, + only in the newer.
+            </p>
+            <Compare older={older} newer={newer} />
+          </>
+        )
       )}
     </>
   );
@@ -247,7 +399,7 @@ function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntr
         </button>
       </div>
       <div className="detail-body">
-        {tab === "compare" && <CompareWith e={e} all={all} />}
+        {tab === "compare" && <CompareWith key={e.id} e={e} all={all} />}
         {tab === "res" && (
           <>
             <StatusLine status={e.status} reason={e.reason} isMock={e.isMock} ms={e.ms} />
