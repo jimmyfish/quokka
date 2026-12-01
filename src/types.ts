@@ -101,6 +101,8 @@ export interface Settings {
   /** ⇧⌘L: every list and detail split puts its detail below the list instead of beside it */
   detailBottom?: boolean;
   compact?: boolean;
+  /** where the recording dialog's Save video writes: the OS folder for videos, the desktop or downloads */
+  recordFolder?: RecordFolder;
   [k: string]: unknown;
 }
 
@@ -169,3 +171,16 @@ export type Selection =
   | { kind: "client"; client: string; plugin: string }
   | { kind: "connections" }
   | null;
+
+export type RecordFolder = "video" | "desktop" | "download";
+
+/** A finished screen recording, waiting in quokka's temp folder for the review dialog. */
+export interface Recording {
+  path: string;
+  bytes: number;
+  ms: number;
+  /** "mp4" (Android) or "mov" (iOS simulator) */
+  ext: string;
+  /** Android's screenrecord stopped at its 3-minute limit */
+  capped: boolean;
+}

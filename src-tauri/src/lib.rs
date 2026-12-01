@@ -7,6 +7,7 @@ mod core;
 mod ios;
 mod paths;
 mod profile;
+mod record;
 mod server;
 mod settings;
 
@@ -116,8 +117,10 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .manage(settings::SettingsState::default())
+        .manage(record::RecState::default())
         .setup(|app| {
             paths::config_dir()?;
+            record::clear_dir();
             if let Ok(v) = settings::read_file() {
                 if let Ok(mut s) = app.state::<settings::SettingsState>().0.write() {
                     *s = v;
@@ -146,6 +149,13 @@ pub fn run() {
             commands::client_call,
             commands::client_send,
             commands::screenshot,
+            record::start_recording,
+            record::stop_recording,
+            record::cancel_recording,
+            record::read_recording,
+            record::save_recording,
+            record::discard_recording,
+            record::reveal_recording,
             commands::clear_device_logs,
             commands::debug_overlays,
             commands::set_debug_overlay,

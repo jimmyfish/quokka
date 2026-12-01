@@ -6,12 +6,14 @@ import { syncMocks } from "./lib/mocks";
 import { stopRecording } from "./lib/profile";
 import { listenData } from "./lib/data";
 import { pluginMeta } from "./lib/plugins";
-import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Selection, ServerStatus, Settings } from "./types";
+import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Recording, Selection, ServerStatus, Settings } from "./types";
 
 /** Settings sections, in sidebar order. */
 export type SettingsSection = "appearance" | "devices" | "connections" | "network" | "updates";
 
-export type Modal = { kind: "settings"; section?: SettingsSection } | { kind: "about" } | { kind: "screenshot"; serial: string; data: string } | null;
+export type Modal = { kind: "settings"; section?: SettingsSection } | { kind: "about" } | { kind: "screenshot"; serial: string; data: string }
+  | { kind: "recording"; title: string; app?: string; at: number; rec: Recording }
+  | null;
 
 interface State {
   loaded: boolean;

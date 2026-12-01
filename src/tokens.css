@@ -118,6 +118,9 @@
   color-scheme: dark;
 }
 
+/* ---- the recording dialog's stage is a theatre: dark in both schemes, so the phone's own colours read true ---- */
+:root { --rec-stage: #0b0f15; --rec-stage-2: #1a212d; --rec-stage-ink: #e3e8f2; --rec-stage-muted: #8a9bb8; }
+
 /* ---- the table face is a third user-set font; SQL syntax rides on roles every scheme already derives ---- */
 :root {
   --font-table: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

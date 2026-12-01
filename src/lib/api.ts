@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { SavedProfile } from "./profile";
-import type { ClientInfo, ConnRecord, DeviceInfo, HistoryEntry, Mock, ProfileSample, ServerStatus, Settings } from "../types";
+import type { ClientInfo, ConnRecord, DeviceInfo, HistoryEntry, Mock, ProfileSample, Recording, ServerStatus, Settings } from "../types";
 
 export const api = {
   loadSettings: () => invoke<Settings>("load_settings"),
@@ -13,6 +13,15 @@ export const api = {
   listClients: () => invoke<ClientInfo[]>("list_clients"),
   connectionLog: () => invoke<ConnRecord[]>("connection_log"),
   screenshot: (serial: string) => invoke<string>("screenshot", { serial }),
+  startRecording: (serial: string) => invoke<void>("start_recording", { serial }),
+  stopRecording: (serial: string) => invoke<Recording>("stop_recording", { serial }),
+  cancelRecording: (serial: string) => invoke<void>("cancel_recording", { serial }),
+  /** the video's bytes, for the review dialog's player */
+  readRecording: (path: string) => invoke<ArrayBuffer>("read_recording", { path }),
+  saveRecording: (path: string, dest: string) => invoke<void>("save_recording", { path, dest }),
+  discardRecording: (path: string) => invoke<void>("discard_recording", { path }),
+  /** Show in Finder, for a file saveRecording wrote */
+  revealRecording: (path: string) => invoke<void>("reveal_recording", { path }),
   clearDeviceLogs: (serial: string) => invoke<void>("clear_device_logs", { serial }),
   /** the device's Developer options overlays (`overdraw`, `gpuBars`, `layoutBounds`): which are on */
   debugOverlays: (serial: string) => invoke<Record<string, boolean>>("debug_overlays", { serial }),

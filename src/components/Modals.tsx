@@ -1,5 +1,6 @@
 import "./Modals.css";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { desktopDir, downloadDir, homeDir, join, videoDir } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, type SettingsSection } from "../store";
@@ -10,8 +11,9 @@ import { api, errText } from "../lib/api";
 import { systemFonts } from "../lib/fonts";
 import { BUILTIN, DEFAULT_SCHEME, FAMILIES, SCHEMES, schemeSwatch, type BuiltinId } from "../lib/themes";
 import { HISTORY_SIZES } from "../lib/history";
-import type { Settings } from "../types";
-import { Cable, ChevronDown, CircleArrowDown, CircleCheck, CircleDot, Copy, Download, ExternalLink, FolderOpen, Github, LoaderCircle, Network, RefreshCw, Settings2, ShieldCheck, Smartphone, TriangleAlert, Type, X, ico } from "./Icon";
+import { clock } from "../lib/screenrec";
+import type { RecordFolder, Recording, Settings } from "../types";
+import { Cable, Check, ChevronDown, ChevronUp, CircleAlert, CircleArrowDown, CircleCheck, CircleDot, Copy, Download, ExternalLink, Folder, FolderOpen, Github, Image, Info, LoaderCircle, Network, Pause, Play, RefreshCw, Settings2, ShieldCheck, Smartphone, Trash2, TriangleAlert, Type, X, ico } from "./Icon";
 
 function useEsc(close: () => void) {
   useEffect(() => {
@@ -809,6 +811,358 @@ function ScreenshotDialog({ serial, data, close }: { serial: string; data: strin
   );
 }
 
+const FOLDERS: { id: RecordFolder; dir: () => Promise<string> }[] = [
+  { id: "video", dir: videoDir },
+  { id: "desktop", dir: desktopDir },
+  { id: "download", dir: downloadDir },
+];
+const HOLD_MS = 900;
+const lastPart = (p: string) => p.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || p;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+type Note = { tone: "warn" | "error" | "ok"; text: string };
+const NOTE_ICON = { warn: Info, error: CircleAlert, ok: Check } as const;
+
+/** The review dialog after a recording stops: the video on a dark stage, three figures, hold-to-discard and a split Save. */
+function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: string; at: number; rec: Recording; close: () => void }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [pos, setPos] = useState(0);
+  const [dur, setDur] = useState(rec.ms / 1000);
+  const [dims, setDims] = useState<[number, number] | null>(null);
+  const [mode, setMode] = useState<"ready" | "menu" | "ask" | "saving" | "saved">("ready");
+  const [holding, setHolding] = useState(false);
+  const capNote: Note | null = rec.capped ? { tone: "warn", text: "Android stopped it at the 3-minute limit." } : null;
+  const [note, setNote] = useState<Note | null>(capNote);
+  const [savedTo, setSavedTo] = useState<string | null>(null);
+  const [dirs, setDirs] = useState<Partial<Record<RecordFolder, string>>>({});
+  const [home, setHome] = useState("");
+  const folder = useStore((s) => s.settings.recordFolder ?? "video");
+  const holdTimer = useRef(0);
+  const noteBefore = useRef<Note | null>(null);
+
+  const d = new Date(at);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}`;
+  const name = `${title.replace(/[^\w.-]+/g, "-")}-${stamp}.${rec.ext}`;
+  const label = (f: RecordFolder) => (dirs[f] ? lastPart(dirs[f]!) : f === "video" ? "Movies" : f === "desktop" ? "Desktop" : "Downloads");
+  const tilde = (p: string) => (home && p.startsWith(home) ? "~" + p.slice(home.replace(/[\\/]+$/, "").length) : p);
+
+  useEffect(() => {
+    let u: string | null = null;
+    api
+      .readRecording(rec.path)
+      .then((buf) => {
+        u = URL.createObjectURL(new Blob([buf], { type: rec.ext === "mov" ? "video/quicktime" : "video/mp4" }));
+        setUrl(u);
+      })
+      .catch((e) => setLoadErr(errText(e)));
+    void Promise.all(FOLDERS.map(async (f) => [f.id, await f.dir().catch(() => "")] as const)).then((l) => setDirs(Object.fromEntries(l.filter(([, v]) => v))));
+    void homeDir().then(setHome).catch(() => {});
+    return () => {
+      if (u) URL.revokeObjectURL(u);
+    };
+  }, [rec.path, rec.ext]);
+
+  const finish = useCallback(
+    (flashMsg?: string) => {
+      void api.discardRecording(rec.path).catch(() => {});
+      if (flashMsg) useStore.getState().flash(flashMsg);
+      close();
+    },
+    [rec.path, close],
+  );
+  // Close, Esc, a click outside: free once saved, otherwise ask; Esc while asking means keep it
+  const tryClose = useCallback(() => {
+    if (mode === "saved") finish();
+    else if (mode === "ask") setMode("ready");
+    else if (mode === "menu") setMode("ready");
+    else if (mode !== "saving") setMode("ask");
+  }, [mode, finish]);
+  useEsc(tryClose);
+
+  const toggle = useCallback(() => {
+    const v = video.current;
+    if (!v) return;
+    if (v.paused) void v.play();
+    else v.pause();
+  }, []);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === " " && !t.closest("button, input, select, textarea")) {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [toggle]);
+
+  // hold to discard
+  const holdStart = () => {
+    if (mode === "saving") return;
+    if (reducedMotion()) {
+      setMode("ask");
+      return;
+    }
+    setHolding(true);
+    noteBefore.current = note;
+    setNote({ tone: "error", text: "Keep holding to discard. Let go to keep it." });
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = window.setTimeout(() => finish("Recording discarded"), HOLD_MS);
+  };
+  const holdEnd = () => {
+    window.clearTimeout(holdTimer.current);
+    if (!holding) return;
+    setHolding(false);
+    setNote(noteBefore.current);
+  };
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+
+  const saveTo = async (dest: string) => {
+    setMode("saving");
+    setNote(capNote);
+    try {
+      await api.saveRecording(rec.path, dest);
+      setSavedTo(dest);
+      setMode("saved");
+      setNote({ tone: "ok", text: `Saved to ${tilde(dest.slice(0, dest.length - lastPart(dest).length).replace(/[\\/]+$/, ""))}` });
+    } catch (e) {
+      setMode("ready");
+      setNote({ tone: "error", text: `${errText(e)}. Pick another folder.` });
+    }
+  };
+  const saveDefault = async () => {
+    const dir = dirs[folder];
+    if (!dir) return void saveAs();
+    await saveTo(await join(dir, name));
+  };
+  const pickFolder = async (f: RecordFolder) => {
+    setMode("ready");
+    if (f !== folder) await useStore.getState().setSettings({ recordFolder: f });
+    const dir = dirs[f];
+    if (dir) await saveTo(await join(dir, name));
+  };
+  const saveAs = async () => {
+    setMode("ready");
+    const dir = dirs[folder];
+    const dest = await save({ defaultPath: dir ? await join(dir, name) : name, filters: [{ name: rec.ext.toUpperCase(), extensions: [rec.ext] }] });
+    if (dest) await saveTo(dest);
+  };
+  const saveFrame = async () => {
+    const v = video.current;
+    if (!v || !v.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext("2d")?.drawImage(v, 0, 0);
+    const data = c.toDataURL("image/png").split(",")[1];
+    const dir = dirs[folder];
+    const file = `${name.replace(/\.\w+$/, "")}-frame-${clock(v.currentTime).replace(":", "-")}.png`;
+    const dest = await save({ defaultPath: dir ? await join(dir, file) : file, filters: [{ name: "PNG", extensions: ["png"] }] });
+    if (!dest) return;
+    try {
+      await api.writeBinaryFile(dest, data);
+      useStore.getState().flash("Frame saved");
+    } catch (e) {
+      useStore.getState().flash(errText(e));
+    }
+  };
+
+  const NoteIcon = note ? NOTE_ICON[note.tone] : null;
+  const size = `${(rec.bytes / (1024 * 1024)).toFixed(1)} MB`;
+  const PlayIcon = playing ? Pause : Play;
+  return (
+    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+      <div className="rec" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+        <div className="rec-stage">
+          <div className="rec-screen" data-playing={playing || undefined} style={dims ? { aspectRatio: `${dims[0]} / ${dims[1]}` } : undefined}>
+            {url && (
+              <video
+                ref={video}
+                src={url}
+                playsInline
+                preload="auto"
+                onLoadedMetadata={(e) => {
+                  const v = e.currentTarget;
+                  if (v.videoWidth) setDims([v.videoWidth, v.videoHeight]);
+                  if (Number.isFinite(v.duration) && v.duration > 0) setDur(v.duration);
+                }}
+                onTimeUpdate={(e) => setPos(e.currentTarget.currentTime)}
+                onPlay={() => setPlaying(true)}
+                onPause={() => setPlaying(false)}
+                onEnded={() => setPlaying(false)}
+                onClick={toggle}
+              />
+            )}
+            {loadErr ? (
+              <p>{loadErr}</p>
+            ) : !url ? (
+              <span className="spinner" aria-label="Loading the video" />
+            ) : (
+              <button type="button" className="rec-big" aria-label={playing ? "Pause" : "Play"} onClick={toggle}>
+                <PlayIcon {...ico} className={playing ? "ico" : "ico rec-play"} />
+              </button>
+            )}
+          </div>
+          <div className="rec-ctl">
+            <button type="button" className="icon-btn" aria-label={playing ? "Pause" : "Play"} title={`${playing ? "Pause" : "Play"} (Space)`} disabled={!url} onClick={toggle}>
+              <PlayIcon {...ico} className="ico fill" />
+            </button>
+            <input
+              type="range"
+              min={0}
+              max={dur}
+              step={0.1}
+              value={Math.min(pos, dur)}
+              aria-label="Position"
+              disabled={!url}
+              onChange={(e) => {
+                const t = Number(e.target.value);
+                setPos(t);
+                if (video.current) video.current.currentTime = t;
+              }}
+            />
+            <span>
+              <b>{clock(pos)}</b> / {clock(dur)}
+            </span>
+            <button type="button" className="icon-btn" aria-label="Save this frame as PNG" title="Save this frame as PNG" disabled={!url} onClick={() => void saveFrame()}>
+              <Image {...ico} />
+            </button>
+          </div>
+        </div>
+        <div className="rec-side">
+          <button type="button" className="icon-btn rec-close" aria-label="Close" title="Close" onClick={tryClose}>
+            <X {...ico} />
+          </button>
+          <header className="rec-head">
+            <h2 id="rec-title">{title}</h2>
+            <p>
+              {app ? `${app}, recorded` : "Recorded"} today at {pad(d.getHours())}:{pad(d.getMinutes())}
+            </p>
+          </header>
+          <dl className="rec-stats">
+            <div>
+              <dt>Length</dt>
+              <dd>{clock(dur)}</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{size}</dd>
+            </div>
+            <div>
+              <dt>Format</dt>
+              <dd>{rec.ext.toUpperCase()}</dd>
+            </div>
+          </dl>
+          <div className="rec-file">
+            <span>{name}</span>
+            <span className="muted">{dims ? `${dims[0]} × ${dims[1]}, H.264` : "H.264"}</span>
+          </div>
+          <div aria-live="polite">
+            {note && NoteIcon && (
+              <p className="rec-note" data-tone={note.tone}>
+                <NoteIcon {...ico} />
+                <span>{note.text}</span>
+              </p>
+            )}
+          </div>
+          <footer className="rec-foot">
+            {mode === "ask" ? (
+              <>
+                <p>Throw this recording away?</p>
+                <button type="button" className="btn" autoFocus onClick={() => setMode("ready")}>
+                  Keep it
+                </button>
+                <button type="button" className="btn btn--danger" onClick={() => finish("Recording discarded")}>
+                  Discard
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className={holding ? "rec-trash is-holding" : "rec-trash"}
+                  aria-label="Hold to discard"
+                  title="Hold to discard"
+                  disabled={mode === "saving"}
+                  onPointerDown={holdStart}
+                  onPointerUp={holdEnd}
+                  onPointerLeave={holdEnd}
+                  onKeyDown={(e) => {
+                    if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+                      e.preventDefault();
+                      holdStart();
+                    }
+                  }}
+                  onKeyUp={(e) => (e.key === " " || e.key === "Enter") && holdEnd()}
+                >
+                  <Trash2 {...ico} />
+                </button>
+                <div className="rec-save" data-saved={mode === "saved" || undefined}>
+                  {mode === "saved" ? (
+                    <button type="button" className="rec-save-main" onClick={() => savedTo && void api.revealRecording(savedTo).catch((e) => useStore.getState().flash(errText(e)))}>
+                      <Check {...ico} />
+                      <b>Saved to {savedTo ? lastPart(savedTo.slice(0, savedTo.length - lastPart(savedTo).length)) : label(folder)}</b>
+                      <small>Show in Finder</small>
+                    </button>
+                  ) : mode === "saving" ? (
+                    <button type="button" className="rec-save-main" aria-busy="true" disabled style={{ "--p": 1 } as CSSProperties}>
+                      <Download {...ico} />
+                      <b>Saving…</b>
+                      <small>to {label(folder)}</small>
+                    </button>
+                  ) : (
+                    <button type="button" className="rec-save-main" onClick={() => void saveDefault()}>
+                      <Download {...ico} />
+                      <b>Save video</b>
+                      <small>
+                        to {label(folder)}, {size}
+                      </small>
+                    </button>
+                  )}
+                  {mode !== "saved" && (
+                    <button
+                      type="button"
+                      className="rec-save-more"
+                      aria-label="Save somewhere else"
+                      aria-haspopup="menu"
+                      aria-expanded={mode === "menu"}
+                      disabled={mode === "saving"}
+                      onClick={() => setMode(mode === "menu" ? "ready" : "menu")}
+                    >
+                      <ChevronUp {...ico} />
+                    </button>
+                  )}
+                  {mode === "menu" && (
+                    <div className="menu" role="menu">
+                      {FOLDERS.filter((f) => dirs[f.id]).map((f) => (
+                        <button key={f.id} type="button" role="menuitemradio" aria-checked={f.id === folder} onClick={() => void pickFolder(f.id)}>
+                          <Folder {...ico} />
+                          <span>{label(f.id)}</span>
+                          {f.id === folder && <Check {...ico} className="ico rec-on" />}
+                        </button>
+                      ))}
+                      <hr />
+                      <button type="button" role="menuitem" onClick={() => void saveAs()}>
+                        <Download {...ico} />
+                        <span>Save as…</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </footer>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Modals() {
   const modal = useStore((s) => s.modal);
   const close = () => useStore.getState().openModal(null);
@@ -816,5 +1170,6 @@ export function Modals() {
   if (modal.kind === "settings") return <SettingsDialog open={modal} close={close} />;
   if (modal.kind === "about") return <AboutDialog close={close} />;
   if (modal.kind === "screenshot") return <ScreenshotDialog serial={modal.serial} data={modal.data} close={close} />;
+  if (modal.kind === "recording") return <RecordingDialog key={modal.rec.path} title={modal.title} app={modal.app} at={modal.at} rec={modal.rec} close={close} />;
   return null;
 }

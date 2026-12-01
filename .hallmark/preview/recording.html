@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of screen recording in quokka: a record button beside Screenshot, a pill in the work head that counts and stops, and a dialog to review and save the video, in every state.">
+<title>quokka · recording preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="../../src/components/Modals.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="recording.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L7.5 3.64A1 1 0 0 0 6 4.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-frame" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <optgroup label="Work head">
+        <option value="idle" selected>Idle</option>
+        <option value="starting">Starting</option>
+        <option value="recording">Recording</option>
+        <option value="near">Near the 3-minute limit (Android)</option>
+        <option value="finishing">Finishing the video</option>
+        <option value="startfail">Could not start</option>
+        <option value="lost">Device disconnected while recording</option>
+      </optgroup>
+      <optgroup label="Review dialog">
+        <option value="review">Ready to save</option>
+        <option value="loading">Loading the video</option>
+        <option value="menu">Save menu open</option>
+        <option value="holding">Holding the trash</option>
+        <option value="discarded">Discarded</option>
+        <option value="capped">Stopped at the limit (Android)</option>
+        <option value="discard">Discard, confirm (reduced motion, Close, Esc)</option>
+        <option value="saving">Saving</option>
+        <option value="savefail">Save failed</option>
+        <option value="saved">Saved</option>
+      </optgroup>
+    </select>
+    <div class="seg" role="group" aria-label="Device" id="pv-os">
+      <button type="button" aria-pressed="true" data-os="android">Android</button>
+      <button type="button" aria-pressed="false" data-os="ios">iOS simulator</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage" id="stage">
+    <main class="work" style="height: 100%">
+      <header class="work-head">
+        <h1>Network</h1>
+        <span class="wh-where"><strong>Sample</strong><span class="muted"> com.example.sample</span><span class="muted" id="where"> on Pixel 8 API 35</span></span>
+        <div class="wh-tools" id="tools">
+          <button type="button" class="icon-btn" title="Screenshot" aria-label="Screenshot"><svg aria-hidden="true" class="ico"><use href="#i-camera"/></svg></button>
+          <button type="button" class="icon-btn" title="Record screen" aria-label="Record screen"><svg aria-hidden="true" class="ico"><use href="#i-video"/></svg></button>
+        </div>
+      </header>
+      <div class="pv-pane"><p>The Network pane, unchanged.</p></div>
+    </main>
+    <div id="overlay"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  const OS = {
+    android: { device: "Pixel 8 API 35", ext: "MP4", cap: 180, ios: false },
+    ios: { device: "iPhone 16 Pro", ext: "MOV", cap: 0, ios: true },
+  };
+  let os = "android";
+  let timer = 0;
+  const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
+  const shot = (disabled) => `<button type="button" class="icon-btn" title="Screenshot" aria-label="Screenshot"${disabled ? " disabled" : ""}>${icon("camera")}</button>`;
+  const recBtn = (busy) =>
+    `<button type="button" class="icon-btn" title="Record screen" aria-label="Record screen"${busy ? ' aria-busy="true" disabled' : ""}>${busy ? '<span class="spinner wh-spin"></span>' : icon("video")}</button>`;
+  const pill = (secs, near) => {
+    const cap = OS[os].cap ? `<span class="wh-rec-cap">/ ${clock(OS[os].cap)}</span>` : "";
+    return `<button type="button" class="wh-rec" id="pill"${near ? " data-near" : ""} title="${near ? "Android stops recording at 3:00" : "Stop recording"}" aria-label="Stop recording, ${clock(secs)} recorded">${icon("square", "ico wh-stop")}<span class="wh-rec-time" id="t">${clock(secs)}</span>${cap}<span class="wh-rec-act">Stop</span></button>`;
+  };
+  const finishing = () => `<button type="button" class="wh-rec" disabled aria-busy="true"><span class="spinner wh-spin"></span><span class="wh-rec-act">Finishing video…</span></button>`;
+  const toast = (text) => `<div class="toast" role="status">${text}</div>`;
+
+  // the review dialog. Android pulls /sdcard/quokka-rec.mp4; iOS has simctl write a .mov to a temp folder
+  const FILE = { android: "Pixel-8-API-35-2026-12-01-14-03.mp4", ios: "iPhone-16-Pro-2026-12-01-14-03.mov" };
+  const SPEC = { android: "1080 × 2400, H.264", ios: "1206 × 2622, H.264" };
+  // one plain sentence under the facts, only when there is something to say. tone: warn | error | ok
+  const note = (tone, ic, text) => `<p class="rec-note" data-tone="${tone}">${icon(ic)}<span>${text}</span></p>`;
+  const NOTE = {
+    capped: () => note("warn", "info", "Android stopped it at the 3-minute limit."),
+    holding: () => note("error", "trash", "Keep holding to discard. Let go to keep it."),
+    savefail: () => note("error", "alert", "Couldn’t save to Movies: permission denied. Pick another folder."),
+    saved: () => note("ok", "check", "Saved to ~/Movies"),
+  };
+
+  const dialog = ({ capped = false, card, foot, loading = false }) => {
+    const o = OS[os];
+    const len = capped ? "3:00" : "0:42";
+    const size = capped ? "19.6 MB" : "4.8 MB";
+    const msg = card ? card() : capped ? NOTE.capped() : "";
+    return `<div class="backdrop"><div class="rec" role="dialog" aria-modal="true" aria-labelledby="rec-title">
+      <div class="rec-stage">
+        <div class="rec-screen" id="screen">
+          ${loading ? '<span class="spinner" aria-label="Loading the video"></span>' : `<button type="button" class="rec-big" id="big" aria-label="Play">${icon("play")}</button>
+          <p>The recording plays here.</p>`}
+        </div>
+        <div class="rec-ctl">
+          <button type="button" class="icon-btn" id="pp" aria-label="Play" title="Play (Space)">${icon("play", "ico fill")}</button>
+          <input type="range" id="scrub" min="0" max="${capped ? 180 : 42}" value="0" aria-label="Position">
+          <span><b id="pos">0:00</b> / ${len}</span>
+          <button type="button" class="icon-btn" aria-label="Save this frame as PNG" title="Save this frame as PNG">${icon("frame")}</button>
+        </div>
+      </div>
+      <div class="rec-side">
+        <button type="button" class="icon-btn rec-close" aria-label="Close" title="Close">${icon("x")}</button>
+        <header class="rec-head"><h2 id="rec-title">${o.device}</h2><p>Sample, recorded today at 14:03</p></header>
+        <dl class="rec-stats">
+          <div><dt>Length</dt><dd>${len}</dd></div>
+          <div><dt>Size</dt><dd>${size}</dd></div>
+          <div><dt>Format</dt><dd>${o.ext}</dd></div>
+        </dl>
+        <div class="rec-file"><span>${FILE[os]}</span><span class="muted">${SPEC[os]}</span></div>
+        <div id="note" aria-live="polite">${msg}</div>
+        <footer class="rec-foot">${foot}</footer>
+      </div>
+    </div></div>`;
+  };
+  // footer: hold-to-discard trash, split save. mode: ready | menu | holding | saving | saved
+  const footer = (mode = "ready", { p = 0 } = {}) => {
+    const size = $("pv-state").value === "capped" ? "19.6 MB" : "4.8 MB";
+    const busy = mode === "saving";
+    const trash = `<button type="button" class="rec-trash${mode === "holding" ? " is-held" : ""}" id="trash" aria-label="Hold to discard" title="Hold to discard"${busy ? " disabled" : ""}>${icon("trash")}</button>`;
+    const main =
+      mode === "saving" ? `<button type="button" class="rec-save-main" aria-busy="true" disabled style="--p: ${p}">${icon("download")}<b>Saving…</b><small>to Movies</small></button>`
+      : mode === "saved" ? `<button type="button" class="rec-save-main" id="save">${icon("check")}<b>Saved to Movies</b><small>Show in Finder</small></button>`
+      : `<button type="button" class="rec-save-main" id="save">${icon("download")}<b>Save video</b><small>to Movies, ${size}</small></button>`;
+    const more = mode === "saved" ? "" : `<button type="button" class="rec-save-more" id="more" aria-label="Save somewhere else" aria-haspopup="menu" aria-expanded="${mode === "menu"}"${busy ? " disabled" : ""}>${icon("chev")}</button>`;
+    const menu = mode === "menu" ? `<div class="menu" role="menu">
+        <button type="button" role="menuitemradio" aria-checked="true">${icon("folder")}<span>Movies</span>${icon("check", "ico rec-on")}</button>
+        <button type="button" role="menuitemradio" aria-checked="false">${icon("folder")}<span>Desktop</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false">${icon("folder")}<span>Downloads</span></button>
+        <hr><button type="button" role="menuitem">${icon("download")}<span>Save as…</span></button></div>` : "";
+    return trash + `<div class="rec-save"${mode === "saved" ? " data-saved" : ""}>${main}${more}${menu}</div>`;
+  };
+  const footAsk = `<p>Throw this recording away?</p>
+     <button type="button" class="btn">Keep it</button>
+     <button type="button" class="btn btn--danger">Discard</button>`;
+
+  const S = {
+    idle: { tools: () => shot() + recBtn(), hint: "Beside Screenshot, for Android devices and iOS simulators. Hidden where Screenshot is hidden." },
+    starting: { tools: () => shot() + recBtn(true), hint: "Waiting for screenrecord (Android) or simctl recordVideo (iOS) to start. Usually under a second." },
+    recording: { tools: () => shot() + pill(42), live: 42, hint: "The pill counts up. Click it to stop. Screenshot still works while recording. Android shows its 3:00 cap; iOS has none." },
+    near: { tools: () => shot() + pill(171, true), live: 171, androidOnly: true, hint: "The last 15 seconds before Android stops on its own. At 3:00 the review dialog opens with a note." },
+    finishing: { tools: () => shot(true) + finishing(), hint: "Stopped. quokka waits for the file to close, then pulls it off the device (Android). Usually 1 to 3 seconds." },
+    startfail: { tools: () => shot() + recBtn(), over: () => toast(os === "ios" ? "Could not record: simctl recordVideo exited (simulator not booted)" : "Could not record: this device has no screenrecord"), hint: "The adb or simctl error, shown the way a failed screenshot is today." },
+    lost: { tools: () => "", over: () => toast(`Recording lost: ${OS[os].device} disconnected`), hint: "The device went away mid-recording. On Android the file stays on the device and can’t be reached, so it is lost." },
+    review: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footer() }), play: true, foot: true, hint: "Try it: press play, hold the trash for a second, click Save video. The save goes to the last folder used; the chevron picks another. Close, Esc or a click outside ask first." },
+    loading: { tools: () => shot() + recBtn(), over: () => dialog({ loading: true, foot: footer() }), hint: "The first moment after the dialog opens, while the video is read from quokka’s temp folder." },
+    menu: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footer("menu") }), foot: true, hint: "The chevron: the three usual folders and Save as…. The pick becomes the default next time." },
+    holding: { tools: () => shot() + recBtn(), over: () => dialog({ card: NOTE.holding, foot: footer("holding") }), hint: "Held for a little over half a second. The can fills red in 0.9 s; letting go drains it. Space or Enter held works the same." },
+    discarded: { tools: () => shot() + recBtn(), over: () => toast("Recording discarded"), hint: "The dialog closes. The file is deleted." },
+    capped: { tools: () => shot() + recBtn(), over: () => dialog({ capped: true, foot: footer() }), play: true, foot: true, androidOnly: true, hint: "Android’s screenrecord stopped itself at 3:00. One line under the facts says so." },
+    discard: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footAsk }), hint: "Only with reduced motion on: there is no fill to watch, so the trash asks instead. Also what Close and Esc show." },
+    saving: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footer("saving", { p: 1 }) }), hint: "The save fills its own button. A local copy has no progress to report, so no percentage." },
+    savefail: { tools: () => shot() + recBtn(), over: () => dialog({ card: NOTE.savefail, foot: footer() }), foot: true, hint: "The error shows under the facts and the dialog stays open, so the recording is not lost. The chevron picks another folder." },
+    saved: { tools: () => shot() + recBtn(), over: () => dialog({ card: NOTE.saved, foot: footer("saved") }), hint: "The button turns green and opens the file’s folder. Close now closes without asking." },
+  };
+
+  // the preview's player: play advances the scrubber a second at a time; dragging it seeks
+  const wirePlayer = (len) => {
+    const scr = $("screen"), sc = $("scrub"), pos = $("pos"), pp = $("pp"), big = $("big");
+    const show = () => { pos.textContent = clock(Number(sc.value)); };
+    const set = (on) => {
+      clearInterval(timer);
+      on ? scr.setAttribute("data-playing", "") : scr.removeAttribute("data-playing");
+      for (const b of [pp, big]) { b.setAttribute("aria-label", on ? "Pause" : "Play"); }
+      pp.innerHTML = icon(on ? "pause" : "play", "ico fill");
+      big.innerHTML = icon(on ? "pause" : "play");
+      if (on) timer = setInterval(() => { sc.value = Number(sc.value) >= len ? 0 : Number(sc.value) + 1; show(); }, 1000);
+    };
+    let playing = false;
+    const toggle = () => { playing = !playing; set(playing); };
+    pp.addEventListener("click", toggle);
+    big.addEventListener("click", toggle);
+    sc.addEventListener("input", show);
+  };
+
+  // the preview's footer: hold the trash, open the menu, run a save
+  let hold = 0, saveRun = 0;
+  const foot = () => document.querySelector(".rec-foot");
+  const noteSlot = () => $("note");
+  const wireFoot = () => {
+    const f = foot();
+    if (!f) return;
+    const firstNote = noteSlot().innerHTML;
+    const t = $("trash");
+    const start = () => {
+      t.classList.add("is-holding");
+      noteSlot().innerHTML = NOTE.holding();
+      hold = setTimeout(() => { $("overlay").innerHTML = toast("Recording discarded"); }, 900);
+    };
+    const stop = () => {
+      clearTimeout(hold);
+      if (!t.classList.contains("is-holding")) return;
+      t.classList.remove("is-holding");
+      if (noteSlot()) noteSlot().innerHTML = firstNote;
+    };
+    t.addEventListener("pointerdown", start);
+    t.addEventListener("pointerup", stop);
+    t.addEventListener("pointerleave", stop);
+    t.addEventListener("keydown", (e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); start(); } });
+    t.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") stop(); });
+    const more = $("more");
+    if (more) more.addEventListener("click", () => {
+      const open = more.getAttribute("aria-expanded") === "true";
+      f.innerHTML = footer(open ? "ready" : "menu");
+      wireFoot();
+    });
+    const save = $("save");
+    if (save && !f.querySelector("[data-saved]")) save.addEventListener("click", () => {
+      let p = 0;
+      clearInterval(saveRun);
+      saveRun = setInterval(() => {
+        p = Math.min(1, p + 0.2);
+        f.innerHTML = footer("saving", { p });
+        noteSlot().innerHTML = "";
+        if (p >= 1) {
+          clearInterval(saveRun);
+          setTimeout(() => {
+            f.innerHTML = footer("saved");
+            noteSlot().innerHTML = NOTE.saved();
+          }, 250);
+        }
+      }, 180);
+    });
+  };
+
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    clearInterval(timer);
+    clearInterval(saveRun);
+    clearTimeout(hold);
+    let key = $("pv-state").value;
+    const s = S[key];
+    $("where").textContent = ` on ${OS[os].device}`;
+    $("tools").innerHTML = s.tools();
+    $("overlay").innerHTML = s.over ? s.over() : "";
+    $("pv-hint").textContent = s.androidOnly && os === "ios" ? "Android only. iOS simulators have no time limit, so this state never shows there." : s.hint;
+    if (s.play) wirePlayer(key === "capped" ? 180 : 42);
+    if (s.foot) wireFoot();
+    if (s.live !== undefined) {
+      let n = s.live;
+      timer = setInterval(() => {
+        n = n + 1;
+        if (OS[os].cap && n >= OS[os].cap) n = s.live;
+        const near = OS[os].cap && n >= OS[os].cap - 15;
+        $("tools").innerHTML = shot() + pill(n, near);
+      }, 1000);
+    }
+    location.hash = `${key}/${os}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-os").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    os = b.dataset.os;
+    press($("pv-os"), b);
+    draw();
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  // deep link: recording.html#recording/ios/dark
+  const [hs, ho, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  if (OS[ho]) os = ho;
+  press($("pv-os"), $("pv-os").querySelector(`[data-os="${os}"]`));
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>
