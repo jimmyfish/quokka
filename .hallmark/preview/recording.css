@@ -140,6 +140,8 @@
 /* saved: the button turns green and becomes the way to the file */
 .rec-save[data-saved] > button { background: var(--color-ok); }
 .rec-save[data-saved] .rec-save-main::before { transform: scaleX(0); }
+/* the chevron is gone once saved, so the main half rounds all four corners */
+.rec-save[data-saved] .rec-save-main { border-radius: var(--radius-control); }
 /* the folder menu opens upward, from the footer */
 .rec-save .menu { top: auto; bottom: calc(100% + var(--space-2xs)); left: 0; right: 0; min-width: 0; }
 .rec-save .menu button { justify-content: flex-start; }

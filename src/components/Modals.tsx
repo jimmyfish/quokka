@@ -1,6 +1,6 @@
 import "./Modals.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { desktopDir, downloadDir, homeDir, join, videoDir } from "@tauri-apps/api/path";
+import { desktopDir, downloadDir, join, videoDir } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, type SettingsSection } from "../store";
@@ -838,7 +838,6 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
   const [note, setNote] = useState<Note | null>(capNote);
   const [savedTo, setSavedTo] = useState<string | null>(null);
   const [dirs, setDirs] = useState<Partial<Record<RecordFolder, string>>>({});
-  const [home, setHome] = useState("");
   const folder = useStore((s) => s.settings.recordFolder ?? "video");
   const holdTimer = useRef(0);
   const noteBefore = useRef<Note | null>(null);
@@ -848,7 +847,6 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
   const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}`;
   const name = `${title.replace(/[^\w.-]+/g, "-")}-${stamp}.${rec.ext}`;
   const label = (f: RecordFolder) => (dirs[f] ? lastPart(dirs[f]!) : f === "video" ? "Movies" : f === "desktop" ? "Desktop" : "Downloads");
-  const tilde = (p: string) => (home && p.startsWith(home) ? "~" + p.slice(home.replace(/[\\/]+$/, "").length) : p);
 
   useEffect(() => {
     let u: string | null = null;
@@ -860,7 +858,6 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
       })
       .catch((e) => setLoadErr(errText(e)));
     void Promise.all(FOLDERS.map(async (f) => [f.id, await f.dir().catch(() => "")] as const)).then((l) => setDirs(Object.fromEntries(l.filter(([, v]) => v))));
-    void homeDir().then(setHome).catch(() => {});
     return () => {
       if (u) URL.revokeObjectURL(u);
     };
@@ -929,7 +926,6 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
       await api.saveRecording(rec.path, dest);
       setSavedTo(dest);
       setMode("saved");
-      setNote({ tone: "ok", text: `Saved to ${tilde(dest.slice(0, dest.length - lastPart(dest).length).replace(/[\\/]+$/, ""))}` });
     } catch (e) {
       setMode("ready");
       setNote({ tone: "error", text: `${errText(e)}. Pick another folder.` });

@@ -115,7 +115,6 @@
     capped: () => note("warn", "info", "Android stopped it at the 3-minute limit."),
     holding: () => note("error", "trash", "Keep holding to discard. Let go to keep it."),
     savefail: () => note("error", "alert", "Couldn’t save to Movies: permission denied. Pick another folder."),
-    saved: () => note("ok", "check", "Saved to ~/Movies"),
   };
 
   const dialog = ({ capped = false, card, foot, loading = false }) => {
@@ -188,7 +187,7 @@
     discard: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footAsk }), hint: "Only with reduced motion on: there is no fill to watch, so the trash asks instead. Also what Close and Esc show." },
     saving: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footer("saving", { p: 1 }) }), hint: "The save fills its own button. A local copy has no progress to report, so no percentage." },
     savefail: { tools: () => shot() + recBtn(), over: () => dialog({ card: NOTE.savefail, foot: footer() }), foot: true, hint: "The error shows under the facts and the dialog stays open, so the recording is not lost. The chevron picks another folder." },
-    saved: { tools: () => shot() + recBtn(), over: () => dialog({ card: NOTE.saved, foot: footer("saved") }), hint: "The button turns green and opens the file’s folder. Close now closes without asking." },
+    saved: { tools: () => shot() + recBtn(), over: () => dialog({ foot: footer("saved") }), hint: "The button turns green, names the folder and opens it. No note repeats it. Close now closes without asking." },
   };
 
   // the preview's player: play advances the scrubber a second at a time; dragging it seeks
@@ -253,7 +252,6 @@
           clearInterval(saveRun);
           setTimeout(() => {
             f.innerHTML = footer("saved");
-            noteSlot().innerHTML = NOTE.saved();
           }, 250);
         }
       }, 180);
