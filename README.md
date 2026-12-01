@@ -54,7 +54,9 @@ update and relaunch. **Settings > Updates** checks on demand.
 - **Quit Flipper.** Both apps use ports 9088 and 9089. You can change quokka's ports in Settings.
 - **Android:** install `adb` (`brew install --cask android-platform-tools`, or Android Studio) and use a
   **debuggable** build of the app.
-- **iOS:** install Xcode and boot a simulator. Physical iPhones are not supported yet.
+- **iOS:** install Xcode and boot a simulator. For a physical iPhone (macOS only), install Xcode 15 or
+  later, plug the phone in with a cable, unlock it and trust this Mac, and run a **debug**,
+  development-signed build of the app. Logs, screenshots, recording and the profiler are simulator-only.
 
 Then start quokka and launch the app. It appears in the sidebar within a few seconds.
 
@@ -79,7 +81,8 @@ Then start quokka and launch the app. It appears in the sidebar within a few sec
 
 ## Not supported yet
 
-- Physical iPhones (need idb and usbmux forwarding)
+- Device logs, screenshots, screen recording and the profiler on physical iPhones
+- iPhones paired over Wi-Fi
 - Mocks on iOS (the iOS network plugin has no mock support)
 - The WWW certificate exchange medium
 - The old RSocket transport (ports 8088/8089, SDKs from before 2022)
@@ -94,12 +97,14 @@ quokka follows Flipper's handshake (`desktop/flipper-server/src/app-connectivity
 1. The app opens a plain WebSocket to **9089** and sends `signCertificate` with a CSR and a sandbox path.
 2. quokka signs the CSR with its own CA (`~/.config/quokka/certs`, generated with rcgen; no OpenSSL needed). It
    writes `sonarCA.crt` and `device.crt` into the app's sandbox: through `adb shell … run-as <app>` on Android,
-   as a plain file write for iOS simulators and desktop apps.
+   with `xcrun devicectl device copy to` on a physical iPhone, as a plain file write for iOS simulators and
+   desktop apps.
 3. The app reconnects on **9088** over mutual TLS, and the JSON-RPC session starts (`getPlugins`, `init`,
    `execute`).
 
-quokka runs `adb reverse` for `tcp:9089` and `tcp:9088` on every Android device. Both servers listen on
-loopback only.
+quokka runs `adb reverse` for `tcp:9089` and `tcp:9088` on every Android device. On a physical iPhone, the
+app's FlipperKit port forwarder carries those ports over USB, and quokka is the Mac end of that tunnel.
+Both servers listen on loopback only.
 
 An app that used Flipper before still holds Flipper's certificate. Its TLS handshake fails twice, then it
 redoes the exchange with quokka on its own.
@@ -126,6 +131,7 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 | `src-tauri/src/certs.rs` | CA, server certificate, CSR signing |
 | `src-tauri/src/core.rs` | Devices, clients, calls into apps, batched window events, discovery |
 | `src-tauri/src/adb.rs`, `ios.rs` | adb and simctl |
+| `src-tauri/src/iphone.rs` | Physical iPhones: usbmuxd tunnel to the app's port forwarder, certificates via devicectl |
 | `src-tauri/src/appdata.rs` | Per-app response history and mocks, under `~/.config/quokka/apps/` |
 | `src-tauri/src/profile.rs` | One profiler sample, read from the device |
 | `src/lib/data.ts` | Log, crash and plugin buffers outside React; plugin message reducers |

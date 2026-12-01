@@ -4,6 +4,23 @@ All notable changes to quokka are listed here. The format follows [Keep a Change
 
 Each version's section becomes its GitHub release notes and the notes the in-app updater shows, so write it before tagging.
 
+## [0.1.1] - 2026-12-01
+
+### Added
+
+- **Physical iPhones over USB (macOS).** quokka is the Mac end of FlipperKit's port forwarder, so a debug build of the app on a plugged-in iPhone connects without idb. The certificate exchange copies the files into the app's sandbox with `xcrun devicectl`, which needs Xcode 15 or later and a development-signed app.
+
+### Fixed
+
+- **Windows.** The installed app closed before its window opened, because Windows does not set `HOME`. quokka now falls back to `%USERPROFILE%`.
+- **Windows.** `adb` calls no longer flash a console window every few seconds.
+- **Windows.** quokka finds `adb.exe`, including in Android Studio's default SDK folder (`%LOCALAPPDATA%\Android\Sdk`).
+
+### Known limitations
+
+- Device logs, screenshots, screen recording and the profiler work on iOS simulators only, not physical iPhones.
+- iPhones paired over Wi-Fi are not picked up; use a cable.
+
 ## [0.1.0] - 2026-12-01
 
 First release. quokka is a desktop debugger for apps built with the Flipper SDK: it speaks Flipper's wire protocol, so apps that embed FlipperKit connect to it unchanged.
@@ -32,4 +49,5 @@ First release. quokka is a desktop debugger for apps built with the Flipper SDK:
 - macOS builds are ad-hoc signed: run `xattr -cr /Applications/quokka.app` after the first install.
 - Linux copies installed from `.deb` or `.rpm` cannot update themselves; use the `.AppImage` for updates.
 
+[0.1.1]: https://github.com/jimmyfish/quokka/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jimmyfish/quokka/releases/tag/v0.1.0
