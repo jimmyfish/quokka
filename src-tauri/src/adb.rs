@@ -10,6 +10,21 @@ use tokio::process::Command;
 
 use crate::certs;
 
+const ADB: &str = if cfg!(windows) { "adb.exe" } else { "adb" };
+
+/// An adb command. On Windows it gets no console window: the app is a GUI program, so each adb call
+/// would otherwise flash one, and device discovery calls adb every few seconds.
+pub fn command(adb: &Path) -> Command {
+    #[allow(unused_mut)]
+    let mut c = Command::new(adb);
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        c.creation_flags(CREATE_NO_WINDOW);
+    }
+    c
+}
+
 pub fn find(configured: &str) -> Option<PathBuf> {
     let mut cands: Vec<PathBuf> = Vec::new();
     if !configured.trim().is_empty() {
@@ -17,18 +32,26 @@ pub fn find(configured: &str) -> Option<PathBuf> {
     }
     for var in ["ANDROID_HOME", "ANDROID_SDK_ROOT"] {
         if let Some(v) = std::env::var_os(var) {
-            cands.push(PathBuf::from(v).join("platform-tools/adb"));
+            cands.push(PathBuf::from(v).join("platform-tools").join(ADB));
         }
     }
-    if let Some(home) = std::env::var_os("HOME") {
-        cands.push(PathBuf::from(&home).join("Library/Android/sdk/platform-tools/adb"));
-        cands.push(PathBuf::from(&home).join("Android/Sdk/platform-tools/adb"));
+    // Android Studio's default SDK folder on Windows
+    #[cfg(windows)]
+    if let Some(v) = std::env::var_os("LOCALAPPDATA") {
+        cands.push(PathBuf::from(v).join("Android").join("Sdk").join("platform-tools").join(ADB));
     }
-    cands.push("/opt/homebrew/bin/adb".into());
-    cands.push("/usr/local/bin/adb".into());
+    if let Some(home) = crate::paths::home_dir() {
+        cands.push(home.join("Library/Android/sdk/platform-tools").join(ADB));
+        cands.push(home.join("Android/Sdk/platform-tools").join(ADB));
+    }
+    #[cfg(unix)]
+    {
+        cands.push("/opt/homebrew/bin/adb".into());
+        cands.push("/usr/local/bin/adb".into());
+    }
     if let Some(path) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path) {
-            cands.push(dir.join("adb"));
+            cands.push(dir.join(ADB));
         }
     }
     cands.into_iter().find(|p| is_executable(p))
@@ -48,7 +71,7 @@ fn is_executable(p: &Path) -> bool {
 
 /// Runs adb with a deadline; stdout as bytes, or stderr as the error.
 pub async fn run_raw(adb: &Path, args: &[&str], secs: u64) -> Result<Vec<u8>, String> {
-    let fut = Command::new(adb).args(args).stdin(Stdio::null()).kill_on_drop(true).output();
+    let fut = command(adb).args(args).stdin(Stdio::null()).kill_on_drop(true).output();
     let out = tokio::time::timeout(Duration::from_secs(secs), fut)
         .await
         .map_err(|_| format!("adb {} timed out", args.join(" ")))?

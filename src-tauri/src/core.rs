@@ -566,7 +566,7 @@ fn start_logcat(core: CoreRef, adb: PathBuf, serial: String) {
     let s = serial.clone();
     let task = tauri::async_runtime::spawn(async move {
         loop {
-            let child = tokio::process::Command::new(&adb)
+            let child = adb::command(&adb)
                 .args(["-s", &s, "logcat", "-v", "threadtime", "-T", "1"])
                 .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::piped())

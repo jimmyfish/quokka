@@ -1,16 +1,22 @@
 //! Where quokka keeps its files: `~/.config/quokka`, on macOS too, so the one folder is easy to
-//! find, back up and remove. Debug builds (`bun tauri dev`) use `~/.config/quokka_dev`, so hacking on the app
+//! find, back up and remove. On Windows `~` is `%USERPROFILE%`. Debug builds (`bun tauri dev`) use `~/.config/quokka_dev`, so hacking on the app
 //! never touches the real CA that apps already trust.
 
 use std::path::{Path, PathBuf};
 
 pub const APP_DIR: &str = if cfg!(debug_assertions) { "quokka_dev" } else { "quokka" };
 
+/// `HOME`, or on Windows, which does not set it, `USERPROFILE`. Without this fallback setup failed
+/// and the installed Windows app closed before its window opened.
+pub fn home_dir() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").map(PathBuf::from).filter(|p| p.is_absolute());
+    #[cfg(windows)]
+    let home = home.or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from).filter(|p| p.is_absolute()));
+    home
+}
+
 pub fn config_dir() -> Result<PathBuf, String> {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .ok_or("cannot find the home folder")?;
+    let home = home_dir().ok_or("cannot find the home folder")?;
     let dir = home.join(".config").join(APP_DIR);
     ensure_private_dir(&dir)?;
     Ok(dir)

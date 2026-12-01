@@ -105,7 +105,7 @@ pub async fn start_recording(core: State<'_, CoreState>, rec: State<'_, RecState
     let (mut cmd, source, ext) = match (d.os.as_str(), d.kind.as_str()) {
         ("Android", "emulator" | "physical") => {
             let adb = crate::core::adb_path(&core.0).ok_or("adb not found")?;
-            let mut c = Command::new(&adb);
+            let mut c = adb::command(&adb);
             c.args(["-s", &serial, "shell", "screenrecord", REMOTE]);
             (c, Source::Android { adb }, "mp4")
         }

@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/adb.rs": {
-    "mtime": 1796105359.6398506,
-    "seen": 1796106280.9507551,
-    "ast_hash": "1e1b37db3f26b48aabd2865eb1f375e4",
+    "mtime": 1796110102.4101048,
+    "seen": 1796110159.624956,
+    "ast_hash": "9bd44715995c44cf46a0029cde755403",
     "semantic_hash": ""
   },
   "src-tauri/src/appdata.rs": {
@@ -60,10 +60,10 @@
     "semantic_hash": ""
   },
   "src-tauri/src/core.rs": {
-    "mtime": 1795875607.9954886,
-    "seen": 1796018070.09394,
-    "ast_hash": "28384a11af25de6152b2b804b9032573",
-    "semantic_hash": "28384a11af25de6152b2b804b9032573"
+    "mtime": 1796110102.4102352,
+    "seen": 1796110159.624959,
+    "ast_hash": "15c7f5944e6ea8fc83b4394f292053a3",
+    "semantic_hash": ""
   },
   "src-tauri/src/ios.rs": {
     "mtime": 1796106231.173474,
@@ -84,10 +84,10 @@
     "semantic_hash": "f6878a17bdef453a838f9962210eefa7"
   },
   "src-tauri/src/paths.rs": {
-    "mtime": 1796016500.8441744,
-    "seen": 1796018070.093942,
-    "ast_hash": "ac44d0ae352afb7999992d94144e0425",
-    "semantic_hash": "ac44d0ae352afb7999992d94144e0425"
+    "mtime": 1796110102.4098825,
+    "seen": 1796110159.624963,
+    "ast_hash": "65ec1ee75583c04e87f2d3c114867787",
+    "semantic_hash": ""
   },
   "src-tauri/src/profile.rs": {
     "mtime": 1796105359.640646,
@@ -576,9 +576,9 @@
     "semantic_hash": ""
   },
   "src-tauri/src/record.rs": {
-    "mtime": 1796105359.6409442,
-    "seen": 1796106280.950764,
-    "ast_hash": "6d559e5fdf8bec7624b1484615df006f",
+    "mtime": 1796110102.410454,
+    "seen": 1796110159.624964,
+    "ast_hash": "d86e16606cf0e28e8613c7a2015f0891",
     "semantic_hash": ""
   },
   "src/lib/screenrec.ts": {
