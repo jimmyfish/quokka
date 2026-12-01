@@ -1,0 +1,24 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's pane bar and column head, kept · signature: a 4xx or 5xx request reads as one coloured line, every cell in the status colour · states: mixed list (2xx, 3xx, 4xx, 5xx, pending, mock), hover on a 4xx and a 5xx row, a 4xx row selected, a 5xx row selected (accent bar on the left edge), before (today) for comparison
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: V, a 4xx row is amber text on an amber wash; the wash stays at 6% so the text keeps its contrast */
+/* Port on approval: the .nt-fail rules below replace `.vrow.nt-fail` in src/components/NetworkPane.css.
+ * The row's class becomes `nt-fail st-4` or `nt-fail st-5` (statusClass) when status >= 400.
+ * .is-hover and every .pv- rule are preview-only. */
+
+/* ---------- a failed row: every cell in the status colour, the wash in the same colour ---------- */
+.vrow.nt-fail { --row: var(--st-5); background: color-mix(in srgb, var(--row) 6%, transparent); }
+.vrow.nt-fail.st-4 { --row: var(--st-4); }
+/* beats `.nt-row .nt-time` / `.nt-domain` / `.m-get` (muted, ink-2, method colours); the Mock pill keeps its own colour */
+.vrow.nt-fail > span { color: var(--row); }
+/* hover and selection stay readable: NetworkPane.css loads after styles.css, so `.vrow.nt-fail` would otherwise hide both */
+.vrow.nt-fail:hover, .vrow.nt-fail.is-hover { background: color-mix(in srgb, var(--row) 12%, transparent); }
+/* selected: the theme's accent as a 3px bar on the left edge; an inset shadow, so the cells do not shift */
+.vrow.nt-fail[aria-selected="true"] { background: var(--color-accent-soft); box-shadow: inset 3px 0 0 var(--color-accent); }
+
+/* ---------- preview frame only ---------- */
+.pv-stage { display: grid; align-content: start; padding: var(--space-md); }
+.pv-pane { background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 8px; overflow: hidden; }
+.pv-pane .vrow, .pv-pane .vhead { height: 26px; }
+/* "Before": today's rule, on a class the script swaps in */
+.vrow.pv-old { background: color-mix(in srgb, var(--color-error) 5%, transparent); }

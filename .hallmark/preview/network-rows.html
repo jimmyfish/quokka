@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of the Network request list in quokka: a request whose status is 4xx or 5xx shows every cell in its status colour, amber for 4xx and red for 5xx, on a wash of the same colour.">
+<title>quokka · network rows preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/components/NetBits.css">
+<link rel="stylesheet" href="../../src/components/useColumns.css">
+<link rel="stylesheet" href="../../src/components/NetworkPane.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="network-rows.css">
+</head>
+<body>
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="list" selected>After: mixed list</option>
+      <option value="hover4">After: hover on a 404</option>
+      <option value="hover5">After: hover on a 500</option>
+      <option value="sel4">After: a 401 selected</option>
+      <option value="sel5">After: a 502 selected</option>
+      <option value="before">Before: today</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+  </div>
+
+  <div class="pv-stage">
+    <div class="pv-pane" id="pane">
+      <div class="vhead col-head">
+        <span class="col-cell nt-time" style="width:84px">Time</span>
+        <span class="col-cell nt-m" style="width:64px">Method</span>
+        <span class="col-cell nt-st" style="width:52px">Status</span>
+        <span class="col-cell nt-domain" style="width:200px">Domain</span>
+        <span class="col-cell nt-path grow" style="flex:1 1 0;min-width:240px">Path</span>
+        <span class="col-cell nt-size" style="width:72px">Size</span>
+        <span class="col-cell nt-dur" style="width:72px">Time</span>
+      </div>
+      <div class="vrow nt-row" data-st="200"><span class="nt-time" style="width:84px">14:02:11</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-2" style="width:52px">200</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/orders?page=2</span><span class="nt-size" style="width:72px">1.2 KB</span><span class="nt-dur" style="width:72px">142 ms</span></div>
+      <div class="vrow nt-row" data-st="201"><span class="nt-time" style="width:84px">14:02:13</span><span class="nt-m m-post" style="width:64px">POST</span><span class="nt-st st-2" style="width:52px">201</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/orders</span><span class="nt-size" style="width:72px">312 B</span><span class="nt-dur" style="width:72px">230 ms</span></div>
+      <div class="vrow nt-row" data-st="304"><span class="nt-time" style="width:84px">14:02:14</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-3" style="width:52px">304</span><span class="nt-domain" style="width:200px">cdn.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/assets/app.js</span><span class="nt-size" style="width:72px">0 B</span><span class="nt-dur" style="width:72px">38 ms</span></div>
+      <div class="vrow nt-row nt-fail st-4" data-st="404" id="r404"><span class="nt-time" style="width:84px">14:02:15</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-4" style="width:52px">404</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/orders/9921</span><span class="nt-size" style="width:72px">96 B</span><span class="nt-dur" style="width:72px">88 ms</span></div>
+      <div class="vrow nt-row nt-fail st-4" data-st="401" id="r401"><span class="nt-time" style="width:84px">14:02:17</span><span class="nt-m m-post" style="width:64px">POST</span><span class="nt-st st-4" style="width:52px">401</span><span class="nt-domain" style="width:200px">auth.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/oauth/token</span><span class="nt-size" style="width:72px">64 B</span><span class="nt-dur" style="width:72px">120 ms</span></div>
+      <div class="vrow nt-row nt-fail st-4" data-st="422"><span class="nt-time" style="width:84px">14:02:20</span><span class="nt-m m-put" style="width:64px">PUT</span><span class="nt-st st-4" style="width:52px">422</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/profile</span><span class="nt-size" style="width:72px">210 B</span><span class="nt-dur" style="width:72px">175 ms</span></div>
+      <div class="vrow nt-row" data-st="200"><span class="nt-time" style="width:84px">14:02:21</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-2" style="width:52px">200</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/me</span><span class="nt-size" style="width:72px">540 B</span><span class="nt-dur" style="width:72px">64 ms</span></div>
+      <div class="vrow nt-row nt-fail st-5" data-st="500" id="r500"><span class="nt-time" style="width:84px">14:02:24</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-5" style="width:52px">500</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/recommendations</span><span class="nt-size" style="width:72px">48 B</span><span class="nt-dur" style="width:72px">1204 ms</span></div>
+      <div class="vrow nt-row nt-fail st-5" data-st="502" id="r502"><span class="nt-time" style="width:84px">14:02:26</span><span class="nt-m m-delete" style="width:64px">DELETE</span><span class="nt-st st-5" style="width:52px">502</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/cart/items/3</span><span class="nt-size" style="width:72px">0 B</span><span class="nt-dur" style="width:72px">3010 ms</span></div>
+      <div class="vrow nt-row nt-fail st-4" data-st="404"><span class="nt-time" style="width:84px">14:02:28</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-4" style="width:52px">404</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px"><span class="pill nt-mock nt-tag">Mock</span>/v1/flags</span><span class="nt-size" style="width:72px">32 B</span><span class="nt-dur" style="width:72px">4 ms</span></div>
+      <div class="vrow nt-row" data-st=""><span class="nt-time" style="width:84px">14:02:30</span><span class="nt-m m-get" style="width:64px">GET</span><span class="nt-st st-pending" style="width:52px">…</span><span class="nt-domain" style="width:200px">api.example.com</span><span class="nt-path grow" style="flex:1 1 0;min-width:240px">/v1/stream</span><span class="nt-size" style="width:72px"></span><span class="nt-dur" style="width:72px"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const rows = () => [...$("pane").querySelectorAll(".vrow")];
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    const k = $("pv-state").value;
+    for (const r of rows()) {
+      r.classList.remove("is-hover", "pv-old");
+      r.removeAttribute("aria-selected");
+      const st = Number(r.dataset.st);
+      r.classList.toggle("nt-fail", k !== "before" && st >= 400);
+      r.classList.toggle("st-4", k !== "before" && st >= 400 && st < 500);
+      r.classList.toggle("st-5", k !== "before" && st >= 500);
+      if (k === "before" && st >= 400) r.classList.add("pv-old");
+    }
+    if (k === "hover4") $("r404").classList.add("is-hover");
+    if (k === "hover5") $("r500").classList.add("is-hover");
+    if (k === "sel4") $("r401").setAttribute("aria-selected", "true");
+    if (k === "sel5") $("r502").setAttribute("aria-selected", "true");
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+  });
+  // deep link: network-rows.html#sel5/dark
+  const [hs, ht] = location.hash.slice(1).split("/");
+  if ([...$("pv-state").options].some((o) => o.value === hs)) $("pv-state").value = hs;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

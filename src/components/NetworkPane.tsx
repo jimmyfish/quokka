@@ -251,7 +251,7 @@ export function NetworkPane({ client }: { client: ClientInfo }) {
             render={(i) => {
               const r = rows[i];
               return (
-                <div key={r.n} className={`vrow nt-row${r.status && r.status >= 400 ? " nt-fail" : ""}`} style={{ height: ROW }} aria-selected={r.id === pickedId} onClick={() => setPickedId(r.id === pickedId ? null : r.id)}>
+                <div key={r.n} className={`vrow nt-row${r.status && r.status >= 400 ? ` nt-fail ${statusClass(r.status)}` : ""}`} style={{ height: ROW }} aria-selected={r.id === pickedId} onClick={() => setPickedId(r.id === pickedId ? null : r.id)}>
                   {cells(r)}
                 </div>
               );

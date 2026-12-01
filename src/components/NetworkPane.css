@@ -5,7 +5,15 @@
 .nt-row .nt-domain { width: 200px; color: var(--color-ink-2); }
 .nt-row .nt-size { width: 72px; text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .nt-row .nt-dur { width: 72px; text-align: right; color: var(--color-muted); font-variant-numeric: tabular-nums; }
-.vrow.nt-fail { background: color-mix(in srgb, var(--color-error) 5%, transparent); }
+/* a 4xx / 5xx row (nt-fail + statusClass): every cell in the status colour, on a wash of it (.hallmark/preview/network-rows.html) */
+.vrow.nt-fail { --row: var(--st-5); background: color-mix(in srgb, var(--row) 6%, transparent); }
+.vrow.nt-fail.st-4 { --row: var(--st-4); }
+/* beats `.nt-row .nt-time` / `.nt-domain` / `.m-get` (muted, ink-2, method colours); the Mock pill keeps its own colour */
+.vrow.nt-fail > span { color: var(--row); }
+/* this file loads after styles.css, so `.vrow.nt-fail` would otherwise hide the shared hover and selected backgrounds */
+.vrow.nt-fail:hover { background: color-mix(in srgb, var(--row) 12%, transparent); }
+/* selected: the theme's accent as a 3px bar on the left edge; an inset shadow, so the cells do not shift */
+.vrow.nt-fail[aria-selected="true"] { background: var(--color-accent-soft); box-shadow: inset 3px 0 0 var(--color-accent); }
 .nt-method { flex-shrink: 0; }
 
 /* the detail-position switch (bottom | right, ⇧⌘L flips it) ends the bar; after the request count, the count already pushes it right */
