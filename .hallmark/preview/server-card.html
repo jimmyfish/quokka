@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of the server card's apps-connected list: each app on two lines, the name whole on one, so long names stop stacking word by word.">
+<title>quokka · server card preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/components/ServerCard.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="server-card.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-err" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <span>The card the server button at the rail’s foot opens. Hover a cut name to read it whole.</span>
+  </div>
+  <div class="pv-stage">
+    <div class="pv-grid" id="grid"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const line = (lv, text, v, why) =>
+    `<li class="${lv}">${icon(lv === "ok" ? "ok" : "err")}<span>${text}${why ? `<span class="why">${why}</span>` : ""}</span>${v ? `<span class="v">${v}</span>` : ""}</li>`;
+
+  const OK_LINES = [
+    line("ok", "Certificate exchange", "9089"),
+    line("ok", "Secure connection", "9088"),
+    line("ok", "adb, 1 device, ports reversed", "adb"),
+    line("ok", "Simulators, 0 booted", "xcrun"),
+  ].join("");
+  const ERR_LINES = [
+    line("err", "Certificate exchange", "9089", "Port 9089: Address already in use (os error 48)"),
+    line("ok", "Secure connection", "9088"),
+    line("ok", "adb, 0 devices, ports reversed", "adb"),
+    line("ok", "Simulators, 0 booted", "xcrun"),
+  ].join("");
+
+  // the proposed row
+  const app = ([name, dev, at]) =>
+    `<li class="srv-app" title="${esc(`${name} on ${dev}`)}"><strong class="srv-app-name">${esc(name)}</strong><span class="srv-app-since">since ${at}</span><span class="srv-app-dev">on ${esc(dev)}</span></li>`;
+  // the row as it ships today, for the before case
+  const appNow = ([name, dev, at]) => `<li><strong>${esc(name)}</strong><span class="muted">on ${esc(dev)}</span><span class="since">since ${at}</span></li>`;
+
+  // past FEW apps the list folds to the first FEW and a "Show N more" link; open, it shows all of them, capped at half the window
+  const FEW = 3;
+  const more = (n, open) => (open ? "Show less" : `Show ${n} more`);
+  let seq = 0;
+  const card = ({ err, apps, none, now, open }) => {
+    const id = `srv-apps-${++seq}`;
+    const fold = !now && apps.length > FEW;
+    const rows = apps.map(now ? appNow : app).slice(0, fold && !open ? FEW : undefined).join("");
+    return `
+    <div class="srv-card" role="group" aria-label="Server status">
+      <div class="srv-card-head"><strong>Server</strong><span class="srv-state${err ? " srv-state--err" : ""}">${err ? "Not listening" : "Listening"}</span></div>
+      <ul class="srv-list">${err ? ERR_LINES : OK_LINES}</ul>
+      <div class="srv-sub">
+        <p class="srv-label">Apps connected</p>
+        <ul class="srv-apps" id="${id}"${open ? " data-open" : ""}>${apps.length ? rows : `<li class="srv-apps-none">${none}</li>`}</ul>
+        ${fold ? `<button type="button" class="link srv-apps-more" aria-expanded="${!!open}" aria-controls="${id}" data-n="${apps.length - FEW}">${more(apps.length - FEW, open)}</button>` : ""}
+      </div>
+      <div class="srv-foot"><button type="button" class="link">Open Connections</button><span class="muted">for the connection log</span></div>
+    </div>`;
+  };
+
+  const EMU = "sdk_gphone64_arm64";
+  const MANY = [
+    ["Amar Bank Bisnis", EMU, "12:31"],
+    ["Amar Bank Bisnis Staging Debug", "Pixel 8 Pro", "12:18"],
+    ["Senyumku", "iPhone 16 Pro Max (18.2)", "11:52"],
+    ["id.co.amarbank.tunaiku.internal", EMU, "11:40"],
+    ["Tunaiku", "Galaxy S24 Ultra", "10:03"],
+    ["Sample", "iPad Air 11-inch (M2) (18.2)", "09:15"],
+    ["Amar Bank Bisnis UAT", "Pixel 7a", "09:02"],
+    ["Senyumku Debug", EMU, "08:58"],
+    ["id.co.amarbank.senyumku.internal", "iPhone 15 (17.5)", "08:41"],
+    ["Tunaiku Staging", "Galaxy A55", "08:30"],
+    ["Flipper Sample", "Pixel 6", "08:12"],
+    ["React Native Tester", "iPhone SE (3rd generation) (18.2)", "08:04"],
+    ["Amar Bank Bisnis Release Candidate", "Pixel 9 Pro Fold", "07:55"],
+    ["Senyumku UAT", EMU, "07:49"],
+  ];
+  const CASES = [
+    { h: "Today, a long name", p: "The name shrinks to its longest word and stacks; the device is cut to an ellipsis.", now: true,
+      apps: [["Amar Bank Bisnis Staging Debug", EMU, "12:31"]] },
+    { h: "One app", p: "Name and time on the first line, the device under them.", apps: [["Amar Bank Bisnis", EMU, "12:31"]] },
+    { h: "A many-word name", p: "Kept on one line and cut at the end; the tooltip has it whole.", apps: [["Amar Bank Bisnis Staging Debug", EMU, "12:31"]] },
+    { h: "One long word", p: "A bundle id with no spaces cuts the same way, and the time stays put.", apps: [["id.co.amarbank.bisnis.staging.debug", "iPhone 16 Pro Max (18.2)", "09:07"]] },
+    { h: "Four apps, folded", p: "Past three, the rest fold behind a link. One more is still a link, not a scrollbar.", apps: MANY.slice(0, 4) },
+    { h: "Many apps, folded", p: "The first three and how many more. The card stays short.", apps: MANY },
+    { h: "Many apps, shown", p: "All of them, capped at half the window; past that the list scrolls. Show less folds it back.", apps: MANY, open: true },
+    { h: "None yet", p: "Listening, nothing connected. The hint wraps instead of being cut.", apps: [], none: "None yet. Open a debug build with the Flipper SDK." },
+    { h: "Not listening", p: "A port failed to open. The hint wraps here too.", err: true, apps: [], none: "None. Apps connect once both ports listen." },
+  ];
+
+  $("grid").innerHTML = CASES.map((c) =>
+    `<section class="pv-case${c.now ? " pv-case--now" : ""}"><h2>${c.h}</h2><p>${c.p}</p>${card(c)}</section>`).join("");
+
+  // the toggle: the button stays the same element so focus stays on it; folding back returns the list to its top
+  $("grid").addEventListener("click", (e) => {
+    const b = e.target.closest(".srv-apps-more");
+    if (!b) return;
+    const c = CASES[[...$("grid").children].indexOf(b.closest(".pv-case"))];
+    c.open = b.getAttribute("aria-expanded") !== "true";
+    const ul = $(b.getAttribute("aria-controls"));
+    ul.innerHTML = c.apps.map(app).slice(0, c.open ? undefined : FEW).join("");
+    ul.toggleAttribute("data-open", c.open);
+    ul.scrollTop = 0;
+    b.setAttribute("aria-expanded", String(c.open));
+    b.textContent = more(+b.dataset.n, c.open);
+  });
+
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x === b));
+  });
+  // deep link: server-card.html#dark
+  document.documentElement.dataset.theme = location.hash === "#dark" ? "dark" : "light";
+  for (const x of $("pv-theme").querySelectorAll("button")) x.setAttribute("aria-pressed", String(x.dataset.theme === document.documentElement.dataset.theme));
+})();
+</script>
+</body>
+</html>

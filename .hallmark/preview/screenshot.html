@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of the screenshot dialog in quokka: the shot on the recording dialog's dark stage, Retake under it, Copy and a split Save beside it, in every state.">
+<title>quokka · screenshot preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="../../src/components/Modals.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="screenshot.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-retake" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="ready" selected>Ready (replays the shutter)</option>
+      <option value="loading">Taking the screenshot</option>
+      <option value="menu">Save menu open</option>
+      <option value="copied">Copied</option>
+      <option value="retaking">Retaking</option>
+      <option value="retakefail">Retake failed</option>
+      <option value="saving">Saving</option>
+      <option value="savefail">Save failed</option>
+      <option value="saved">Saved</option>
+      <option value="wide">Landscape shot</option>
+    </select>
+    <div class="seg" role="group" aria-label="Device" id="pv-os">
+      <button type="button" aria-pressed="true" data-os="android">Android</button>
+      <button type="button" aria-pressed="false" data-os="ios">iOS simulator</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage" id="stage">
+    <main class="work" style="height: 100%">
+      <header class="work-head">
+        <h1>Layout</h1>
+        <span class="wh-where"><strong>Sample</strong><span class="muted"> com.example.sample</span><span class="muted" id="where"> on sdk gphone64 arm64</span></span>
+        <div class="wh-tools" id="tools"></div>
+      </header>
+      <div class="pv-pane"><p>The Layout pane, unchanged.</p></div>
+    </main>
+    <div id="overlay"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  // sample values for the preview; the port reads the size from the PNG's bytes and the pixels from the image
+  const OS = {
+    android: { device: "sdk gphone64 arm64", w: 1080, h: 2400, kb: "412 KB" },
+    ios: { device: "iPhone 16 Pro", w: 1206, h: 2622, kb: "538 KB" },
+  };
+  let os = "android";
+  let run = 0;
+  const toast = (text) => `<div class="toast" role="status">${text}</div>`;
+  const tools = (busy) => `<button type="button" class="icon-btn" title="Screenshot" aria-label="Screenshot"${busy ? ' aria-busy="true" disabled' : ""}>${busy ? '<span class="spinner wh-spin"></span>' : icon("camera")}</button>
+    <button type="button" class="icon-btn" title="Record screen" aria-label="Record screen">${icon("video")}</button>`;
+
+  const note = (tone, ic, text) => `<p class="rec-note" data-tone="${tone}">${icon(ic)}<span>${text}</span></p>`;
+  const NOTE = {
+    retakefail: () => note("error", "alert", "Couldn’t take another: the device stopped answering. This shot is still here."),
+    savefail: () => note("error", "alert", "Couldn’t save to Pictures: permission denied. Pick another folder."),
+  };
+  const fileName = (wide) => `${OS[os].device.replace(/[^\w.-]+/g, "-")}-2026-12-01-14-03.png`;
+
+  const dialog = ({ wide = false, busy = false, card = "", copy = "ready", save = "ready", p = 0 }) => {
+    const o = OS[os];
+    const [w, h] = wide ? [o.h, o.w] : [o.w, o.h];
+    const img = wide ? `<img src="assets/shot-standin-wide.jpg" alt="Screenshot of ${o.device}, landscape">` : `<img src="assets/shot-standin.jpg" alt="Screenshot of ${o.device}">`;
+    const busyFoot = busy || save === "saving";
+    return `<div class="backdrop"><div class="rec" role="dialog" aria-modal="true" aria-labelledby="shot-title">
+      <div class="rec-stage">
+        <div class="rec-screen shot-screen" style="aspect-ratio: ${w} / ${h}"${wide ? " data-wide" : ""}${busy ? " data-busy" : ""}>
+          ${img}${busy ? '<span class="spinner" aria-label="Taking another screenshot"></span>' : ""}
+        </div>
+        <div class="shot-ctl">
+          <button type="button" class="shot-retake" id="retake" title="Take another (⌘R)"${busy ? ' disabled aria-busy="true"' : ""}>${busy ? '<span class="spinner"></span>Taking another…' : `${icon("retake")}Retake`}</button>
+          <kbd>⌘R</kbd>
+        </div>
+      </div>
+      <div class="rec-side">
+        <button type="button" class="icon-btn rec-close" aria-label="Close" title="Close (Esc)">${icon("x")}</button>
+        <header class="rec-head"><h2 id="shot-title">${o.device}</h2><p>Sample, captured today at 14:03</p></header>
+        <dl class="rec-stats">
+          <div><dt>Width</dt><dd>${w}</dd></div>
+          <div><dt>Height</dt><dd>${h}</dd></div>
+          <div><dt>Size</dt><dd>${o.kb}</dd></div>
+        </dl>
+        <div class="rec-file"><span>${fileName()}</span><span class="muted">PNG, as the device sent it</span></div>
+        <div class="shot-note" id="note" aria-live="polite">${card}</div>
+        <footer class="rec-foot" id="foot">${footer(copy, save, p, busyFoot)}</footer>
+      </div>
+    </div></div>`;
+  };
+  // footer: Copy, then the split save. save: ready | menu | saving | saved
+  const footer = (copy, save, p, busy) => {
+    const kb = OS[os].kb;
+    const copyBtn = copy === "done"
+      ? `<button type="button" class="shot-copy" id="copy" data-done>${icon("check")}Copied</button>`
+      : `<button type="button" class="shot-copy" id="copy" title="Copy to clipboard (⌘C)"${busy ? " disabled" : ""}>${icon("copy")}Copy</button>`;
+    const main =
+      save === "saving" ? `<button type="button" class="rec-save-main" aria-busy="true" disabled style="--p: ${p}">${icon("download")}<b>Saving…</b><small>to Pictures</small></button>`
+      : save === "saved" ? `<button type="button" class="rec-save-main" id="save">${icon("check")}<b>Saved to Pictures</b><small>Show in Finder</small></button>`
+      : `<button type="button" class="rec-save-main" id="save" title="Save (⌘S)"${busy ? " disabled" : ""}>${icon("download")}<b>Save PNG</b><small>to Pictures, ${kb}</small></button>`;
+    const more = save === "saved" ? "" : `<button type="button" class="rec-save-more" id="more" aria-label="Save somewhere else" aria-haspopup="menu" aria-expanded="${save === "menu"}"${busy ? " disabled" : ""}>${icon("chev")}</button>`;
+    const menu = save === "menu" ? `<div class="menu" role="menu">
+        <button type="button" role="menuitemradio" aria-checked="true">${icon("folder")}<span>Pictures</span>${icon("check", "ico rec-on")}</button>
+        <button type="button" role="menuitemradio" aria-checked="false">${icon("folder")}<span>Desktop</span></button>
+        <button type="button" role="menuitemradio" aria-checked="false">${icon("folder")}<span>Downloads</span></button>
+        <hr><button type="button" role="menuitem">${icon("download")}<span>Save as…</span></button></div>` : "";
+    return copyBtn + `<div class="rec-save"${save === "saved" ? " data-saved" : ""}>${main}${more}${menu}</div>`;
+  };
+
+  const S = {
+    ready: { over: () => dialog({}), wire: true, hint: "Opens with one white blink over the shot, like a shutter. Try it: Copy, Retake, Save PNG, the chevron. Esc or a click outside closes; nothing is lost that you didn’t want, a screenshot is cheap to take again." },
+    loading: { busy: true, hint: "The camera button spins while adb screencap (Android) or simctl io screenshot (iOS) runs. The dialog opens when the PNG arrives, as today." },
+    menu: { over: () => dialog({ save: "menu" }), wire: true, hint: "The chevron: the three usual folders and Save as…. The pick becomes the default next time, kept apart from the recording folder." },
+    copied: { over: () => dialog({ copy: "done" }), hint: "Copy puts the PNG on the clipboard. The button says Copied for 1.5 seconds, then goes back. The dialog stays open." },
+    retaking: { over: () => dialog({ busy: true }), hint: "Retake grabs the screen again without closing. The old shot dims under a spinner, then the new one lands with the same blink. Copy and Save wait." },
+    retakefail: { over: () => dialog({ card: NOTE.retakefail() }), wire: true, hint: "The error shows under the facts. The shot you had stays, so nothing is lost." },
+    saving: { over: () => dialog({ save: "saving", p: 0.6 }), hint: "The save fills its own button, as in the recording dialog. A PNG is small, so this is usually a blink." },
+    savefail: { over: () => dialog({ card: NOTE.savefail() }), wire: true, hint: "The dialog stays open so the shot is not lost. The chevron picks another folder." },
+    saved: { over: () => dialog({ save: "saved" }), hint: "The button turns green, names the folder and opens it in Finder. Esc closes." },
+    wide: { over: () => dialog({ wide: true }), wire: true, hint: "A tablet or a rotated app. The frame takes the shot’s own shape; the width caps at 560px instead of the height." },
+  };
+
+  // the preview's buttons: copy, retake, the menu, a save
+  const wire = () => {
+    const f = $("foot");
+    if (!f) return;
+    const redraw = (opts) => { $("overlay").innerHTML = dialog(opts); wire(); };
+    $("copy").addEventListener("click", () => {
+      redraw({ copy: "done" });
+      clearTimeout(run);
+      run = setTimeout(() => redraw({}), 1500);
+    });
+    $("retake").addEventListener("click", () => {
+      redraw({ busy: true });
+      clearTimeout(run);
+      run = setTimeout(() => redraw({}), 900);
+    });
+    const more = $("more");
+    if (more) more.addEventListener("click", () => {
+      const open = more.getAttribute("aria-expanded") === "true";
+      f.innerHTML = footer("ready", open ? "ready" : "menu", 0, false);
+      wire();
+    });
+    const save = $("save");
+    if (save) save.addEventListener("click", () => {
+      let p = 0;
+      clearInterval(run);
+      run = setInterval(() => {
+        p = Math.min(1, p + 0.34);
+        f.innerHTML = footer("ready", "saving", p, true);
+        if (p >= 1) { clearInterval(run); setTimeout(() => { f.innerHTML = footer("ready", "saved", 1, false); }, 200); }
+      }, 140);
+    });
+  };
+
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    clearTimeout(run);
+    clearInterval(run);
+    const key = $("pv-state").value;
+    const s = S[key];
+    $("where").textContent = ` on ${OS[os].device}`;
+    $("tools").innerHTML = tools(s.busy);
+    $("overlay").innerHTML = s.over ? s.over() : "";
+    $("pv-hint").textContent = s.hint;
+    if (s.wire) wire();
+    location.hash = `${key}/${os}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-os").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    os = b.dataset.os;
+    press($("pv-os"), b);
+    draw();
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  // deep link: screenshot.html#ready/ios/dark
+  const [hs, ho, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  if (OS[ho]) os = ho;
+  press($("pv-os"), $("pv-os").querySelector(`[data-os="${os}"]`));
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

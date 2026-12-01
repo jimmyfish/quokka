@@ -53,8 +53,8 @@
       </div>
       <div class="subtabs">
         <button type="button" class="subtab" aria-pressed="false">Request</button>
-        <button type="button" class="subtab" aria-pressed="false">Response<span class="n st-2">200</span></button>
-        <button type="button" class="subtab" aria-pressed="true">Compare<span class="n" id="count">2</span></button>
+        <button type="button" class="subtab" aria-pressed="false">Response</button>
+        <button type="button" class="subtab" aria-pressed="true">Compare</button>
       </div>
       <div class="detail-body" id="body">
         <p class="muted">Loading the preview needs scripting; the port renders this from React.</p>
@@ -134,23 +134,19 @@
   const same = OTHERS.filter((x) => x.status === 200);
   const S = {
     same: {
-      hint: "Default, closed. The picker shows the compared response: status chip, time, size. It lists only the other 200s. All statuses is off. The Compare count is 2, the same-status matches.",
-      count: 2,
+      hint: "Default, closed. The picker shows the compared response: status chip, time, size. It lists only the other 200s. All statuses is off.",
       html: () => picker(same, "b", { tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
     },
     open: {
       hint: "Picker open: only the two other 200s, status chip first, tinted by class. The check marks the one compared; the shaded row is the keyboard or pointer position. Up and Down move, Enter picks, Esc closes.",
-      count: 2,
       html: () => picker(same, "b", { open: true, tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
     },
     openall: {
       hint: "All statuses on, picker open: 400 and 401 stand out in amber next to the green 200s. A path shows only when the query differs from the open request. The list scrolls past 280px.",
-      count: 2,
       html: () => picker(OTHERS, "b", { open: true, tog: toggle(true) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"], ["content-length", "1229", "1241"]], 7) + sameBody,
     },
     all: {
-      hint: "All statuses checked: every response from the endpoint is listed, status first, so 400 and 401 are easy to spot. Picking the 400 shows 400 → 200 in Status. The count stays 2: it counts same-status matches.",
-      count: 2,
+      hint: "All statuses checked: every response from the endpoint is listed, status first, so 400 and 401 are easy to spot. Picking the 400 shows 400 → 200 in Status.",
       html: () =>
         picker(OTHERS, "a", { tog: toggle(true) }) +
         note("14:02:50", "14:03:21") +
@@ -159,25 +155,21 @@
         crossBody,
     },
     nosame: {
-      hint: "This is the first 200 from the endpoint; the others are 400 and 401. The picker is disabled, the text says why, and the toggle stays, so one click compares across codes. Count 0.",
-      count: 0,
+      hint: "This is the first 200 from the endpoint; the others are 400 and 401. The picker is disabled, the text says why, and the toggle stays, so one click compares across codes.",
       html: () =>
         picker([], null, { tog: toggle(false), empty: "No other 200 response" }) +
         `<p class="muted">No other 200 response from ${EP} yet. 2 saved responses have another status: check All statuses to compare with them.</p>`,
     },
     onlysame: {
       hint: "Every other saved response is a 200, so All statuses would change nothing: the checkbox is not shown.",
-      count: 2,
       html: () => picker(same, "b") + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"]], 8) + sameBody,
     },
     none: {
       hint: "No other response from the endpoint at all: the existing text, unchanged, no picker and no toggle.",
-      count: 0,
       html: () => `<p class="muted">No other response from ${EP} yet. Make the request again in the app, and the two show here side by side.</p>`,
     },
     loading: {
       hint: "While the body diff is computed (large JSON can take a moment): a small spinner and what it is doing. Picker and toggle stay live. The spinner itself was squashed in the app; the shared .spinner rule gets display: inline-block.",
-      count: 2,
       html: () => picker(same, "b", { tog: toggle(false) }) + note("14:01:12", "14:03:21") + status(200, 200, 182, 240) + hdr([["date", "Tue, 01 Dec 2026 07:01:12 GMT", "Tue, 01 Dec 2026 07:03:21 GMT"]], 8) + '<h4>Body</h4><p class="hi-wait" role="status"><span class="spinner" aria-hidden="true"></span>Comparing the bodies…</p>',
     },
   };
@@ -187,7 +179,6 @@
     const key = $("pv-state").value;
     const s = S[key];
     $("body").innerHTML = s.html();
-    $("count").textContent = s.count;
     $("pv-hint").textContent = s.hint;
     location.hash = `${key}/${document.documentElement.dataset.theme}`;
   };

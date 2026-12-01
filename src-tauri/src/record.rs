@@ -204,6 +204,37 @@ pub async fn save_recording(rec: State<'_, RecState>, path: String, dest: String
     Ok(())
 }
 
+/// Writes the screenshot dialog's PNG (base64) to `dest` and remembers it, so `reveal_recording` can show it in Finder.
+#[tauri::command]
+pub async fn save_screenshot(rec: State<'_, RecState>, dest: String, base64: String) -> Result<(), String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(base64.as_bytes()).map_err(|e| format!("Bad data: {e}"))?;
+    let to = PathBuf::from(&dest);
+    let t = to.clone();
+    tokio::task::spawn_blocking(move || std::fs::write(&t, bytes))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("Couldn’t save to {}: {}", parent_name(&to), plain_io(&e)))?;
+    rec.saved.lock().map_err(|e| e.to_string())?.insert(to);
+    Ok(())
+}
+
+/// Whether a file `save_recording` or `save_screenshot` wrote is still there. Once it is gone (deleted or moved
+/// in Finder, say) it is forgotten, so `reveal_recording` no longer opens that path.
+#[tauri::command]
+pub fn saved_file_exists(rec: State<'_, RecState>, path: String) -> Result<bool, String> {
+    let p = PathBuf::from(&path);
+    let mut saved = rec.saved.lock().map_err(|e| e.to_string())?;
+    if !saved.contains(&p) {
+        return Ok(false);
+    }
+    if p.exists() {
+        return Ok(true);
+    }
+    saved.remove(&p);
+    Ok(false)
+}
+
 #[tauri::command]
 pub fn discard_recording(path: String) -> Result<(), String> {
     let p = own_file(&path)?;

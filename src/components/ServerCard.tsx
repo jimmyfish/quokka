@@ -1,5 +1,5 @@
 import "./ServerCard.css";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useStore } from "../store";
 import { CircleAlert, CircleCheck, Radio, TriangleAlert, ico, icoLg } from "./Icon";
 
@@ -18,6 +18,8 @@ function Line({ level, text, v, why }: { level: Level; text: string; v?: string;
   );
 }
 
+const FEW = 3;
+
 const since = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -31,6 +33,18 @@ export function ServerCard() {
   const devices = useStore((s) => s.devices);
   const settings = useStore((s) => s.settings);
   const pop = useRef<HTMLDivElement>(null);
+  const appsRef = useRef<HTMLUListElement>(null);
+  // past FEW apps the list folds behind "Show N more"; it folds back each time the card closes
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = pop.current;
+    if (!el) return;
+    const onToggle = (e: Event) => {
+      if ((e as Event & { newState?: string }).newState === "closed") setOpen(false);
+    };
+    el.addEventListener("toggle", onToggle);
+    return () => el.removeEventListener("toggle", onToggle);
+  }, []);
 
   const err = !!status && (status.errors.length > 0 || !status.listening);
   // bind errors read "Port 9088: …" (server.rs), so each port's line can carry its own reason
@@ -39,6 +53,7 @@ export function ServerCard() {
   const android = devices.filter((d) => d.os === "Android" && d.kind !== "dummy").length;
   const sims = devices.filter((d) => d.kind === "simulator").length;
   const n = clients.length;
+  const fold = n > FEW;
 
   const say = !status
     ? "starting"
@@ -90,19 +105,33 @@ export function ServerCard() {
           )}
           <div className="srv-sub">
             <p className="srv-label">Apps connected</p>
-            <ul className="srv-apps">
+            <ul ref={appsRef} id="srv-apps" className="srv-apps" data-open={fold && open ? "" : undefined}>
               {n === 0 ? (
-                <li className="muted">{err ? "None. Apps connect once both ports listen." : "None yet. Open a debug build with the Flipper SDK."}</li>
+                <li className="srv-apps-none">{err ? "None. Apps connect once both ports listen." : "None yet. Open a debug build with the Flipper SDK."}</li>
               ) : (
-                clients.map((c) => (
-                  <li key={c.id}>
-                    <strong>{c.app}</strong>
-                    <span className="muted">on {c.device}</span>
-                    <span className="since">since {since(c.connectedAt)}</span>
+                (fold && !open ? clients.slice(0, FEW) : clients).map((c) => (
+                  <li key={c.id} className="srv-app" title={`${c.app} on ${c.device}`}>
+                    <strong className="srv-app-name">{c.app}</strong>
+                    <span className="srv-app-since">since {since(c.connectedAt)}</span>
+                    <span className="srv-app-dev">on {c.device}</span>
                   </li>
                 ))
               )}
             </ul>
+            {fold && (
+              <button
+                type="button"
+                className="link srv-apps-more"
+                aria-expanded={open}
+                aria-controls="srv-apps"
+                onClick={() => {
+                  setOpen(!open);
+                  appsRef.current?.scrollTo({ top: 0 });
+                }}
+              >
+                {open ? "Show less" : `Show ${n - FEW} more`}
+              </button>
+            )}
           </div>
           <div className="srv-foot">
             <button

@@ -388,11 +388,9 @@ function Detail({ e, all, onClose, onMock }: { e: HistoryEntry; all: HistoryEntr
       <div className="subtabs">
         <button type="button" className="subtab" aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
           Compare
-          <span className="n">{others.length}</span>
         </button>
         <button type="button" className="subtab" aria-pressed={tab === "res"} onClick={() => setTab("res")}>
           Response
-          <span className={`n ${statusClass(e.status)}`}>{e.status}</span>
         </button>
         <button type="button" className="subtab" aria-pressed={tab === "req"} onClick={() => setTab("req")}>
           Request

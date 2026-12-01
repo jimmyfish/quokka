@@ -22,6 +22,10 @@ export const api = {
   discardRecording: (path: string) => invoke<void>("discard_recording", { path }),
   /** Show in Finder, for a file saveRecording wrote */
   revealRecording: (path: string) => invoke<void>("reveal_recording", { path }),
+  /** writes the screenshot dialog's PNG; the path can then be shown with revealRecording */
+  saveScreenshot: (dest: string, base64: string) => invoke<void>("save_screenshot", { dest, base64 }),
+  /** false once a file saveRecording or saveScreenshot wrote has been deleted or moved */
+  savedFileExists: (path: string) => invoke<boolean>("saved_file_exists", { path }),
   clearDeviceLogs: (serial: string) => invoke<void>("clear_device_logs", { serial }),
   /** the device's Developer options overlays (`overdraw`, `gpuBars`, `layoutBounds`): which are on */
   debugOverlays: (serial: string) => invoke<Record<string, boolean>>("debug_overlays", { serial }),

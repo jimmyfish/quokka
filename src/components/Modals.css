@@ -3,7 +3,7 @@
  * axes: kept · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S3 R4 V3 · weakest: S, a settings dialog looks like every settings dialog; the sample row shows the app’s own log line and JSON so a scheme is judged on real content */
 /* Hallmark · waive 26b · the only controls here that can be disabled are .btn and .switch, whose :disabled rules live in styles.css · the shared kit owns those states */
-/* Modals.tsx: Settings, About and the screenshot. */
+/* Modals.tsx: Settings, About, the screenshot and the recording. */
 /* Settings: sections on the left, rows of label and control on the right; every change applies at once */
 .st-dialog { width: 820px; }
 /* the header (approved 2026-11-30, preview .hallmark/preview/settings.html, voidHTTP's shell): a tinted tile, the title over one line of help, a close button in place of Done */
@@ -48,8 +48,6 @@
 .set-reset { font-size: var(--text-sm); }
 .st-hint { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 var(--space-sm); }
 .st-warn { color: var(--color-warn); font-weight: 600; }
-.sh-dialog { width: auto; max-width: min(900px, calc(100vw - 64px)); }
-.sh-img { max-height: calc(100vh - 220px); max-width: 100%; margin: 0 auto; border-radius: var(--radius-control); box-shadow: 0 0 0 1px var(--color-rule); }
 @media (max-width: 48rem) { .vars { grid-template-columns: 1fr; } .vars ul { display: flex; flex-wrap: wrap; gap: var(--space-2xs); padding: 0 0 var(--space-xs); border-right: none; border-bottom: 1px solid var(--color-rule); } .set-item { flex-wrap: wrap; } }
 
 /* ---------- About quokka (approved 2026-11-30, preview .hallmark/preview/about.html) ----------
@@ -350,13 +348,65 @@
 .rec-save .menu .rec-on { color: var(--color-link); }
 .rec-save .menu button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 
+/* ---------- the screenshot dialog (approved 2026-12-01, preview .hallmark/preview/screenshot.html): the .rec card above,
+   the shot on the dark stage with a shutter blink, Retake under it, Copy beside the split save ---------- */
+/* the frame takes the image's own aspect ratio (set inline from its pixel size), like .rec-screen does for video */
+.shot-screen { position: relative; }
+.shot-screen img { display: block; width: 100%; height: 100%; object-fit: contain; animation: shot-land var(--dur-long) var(--ease-out) backwards; }
+/* the shutter: one white blink over the frame as the shot lands, then gone */
+.shot-screen::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--rec-stage-ink); opacity: 0; pointer-events: none;
+  animation: shot-flash 520ms var(--ease-out);
+}
+@keyframes shot-flash { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+@keyframes shot-land { 0% { transform: scale(0.97); } 100% { transform: none; } }
+/* a wide shot (a tablet, a landscape game): the width caps, not the height */
+.rec-screen.shot-screen[data-wide] { height: auto; width: 560px; max-width: 100%; }
+/* retaking: the old shot dims under a spinner until the new one replaces it */
+.shot-screen[data-busy] img { opacity: 0.35; transition: opacity var(--dur-short) var(--ease-out); }
+.shot-screen .spinner { position: absolute; top: calc(50% - 9px); left: calc(50% - 9px); border-color: var(--rec-stage-2); border-top-color: var(--rec-stage-ink); }
+
+/* under the shot: Retake, with its shortcut */
+.shot-ctl { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); width: 100%; font-size: var(--text-xs); color: var(--rec-stage-muted); }
+.shot-retake {
+  display: inline-flex; align-items: center; gap: var(--space-xs); min-height: var(--control); padding: 0 var(--space-sm);
+  border: 1px solid var(--rec-stage-2); border-radius: var(--radius-pill); background: none; color: var(--rec-stage-ink); font-size: var(--text-sm);
+  transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.shot-retake:hover { background: var(--rec-stage-2); }
+.shot-retake:active { transform: translateY(1px); }
+.shot-retake:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.shot-retake:disabled { color: var(--rec-stage-muted); cursor: progress; transform: none; background: none; }
+.shot-retake .spinner { width: 14px; height: 14px; border-color: var(--rec-stage-2); border-top-color: var(--rec-stage-ink); }
+.shot-ctl kbd { font: inherit; font-variant-numeric: tabular-nums; }
+
+/* the side: Copy beside the split save */
+.shot-note:empty { display: none; }
+.shot-copy {
+  display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding: 0 var(--space-md);
+  border: 1px solid var(--color-field-edge); border-radius: var(--radius-control); background: var(--color-paper); color: var(--color-ink); font-weight: 500;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.shot-copy .ico { width: 18px; height: 18px; color: var(--color-muted); }
+.shot-copy:hover { background: var(--color-paper-3); }
+.shot-copy:active { transform: translateY(1px); }
+.shot-copy:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.shot-copy:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+/* copied: the button itself says so for a moment, then goes back */
+.shot-copy[data-done] { border-color: var(--color-ok); color: var(--color-ok); }
+.shot-copy[data-done] .ico { color: var(--color-ok); }
+
 /* narrow window: the stage above, the side below */
 @media (max-width: 720px) {
   .rec { grid-template-columns: minmax(0, 1fr); width: auto; overflow: auto; }
   .rec-screen { height: min(360px, 50vh); }
+  .rec-screen.shot-screen[data-wide] { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rec-big, .rec-trash, .rec-trash::before, .rec-save > button, .rec-save-main::before { transition: none; }
   .rec-big:hover, .rec-big:active { transform: none; }
+  .shot-screen img, .shot-screen::after { animation: none; }
+  .shot-screen[data-busy] img, .shot-retake, .shot-copy { transition: none; }
+  .shot-retake:active, .shot-copy:active { transform: none; }
 }

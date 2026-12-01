@@ -1,6 +1,6 @@
 import "./Modals.css";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { desktopDir, downloadDir, join, videoDir } from "@tauri-apps/api/path";
+import { desktopDir, downloadDir, join, pictureDir, videoDir } from "@tauri-apps/api/path";
 import { save } from "@tauri-apps/plugin-dialog";
 import { openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
 import { useStore, type SettingsSection } from "../store";
@@ -12,7 +12,7 @@ import { systemFonts } from "../lib/fonts";
 import { BUILTIN, DEFAULT_SCHEME, FAMILIES, SCHEMES, schemeSwatch, type BuiltinId } from "../lib/themes";
 import { HISTORY_SIZES } from "../lib/history";
 import { clock } from "../lib/screenrec";
-import type { RecordFolder, Recording, Settings } from "../types";
+import type { RecordFolder, Recording, Settings, ShotFolder } from "../types";
 import { Cable, Check, ChevronDown, ChevronUp, CircleAlert, CircleArrowDown, CircleCheck, CircleDot, Copy, Download, ExternalLink, Folder, FolderOpen, Github, Image, Info, LoaderCircle, Network, Pause, Play, RefreshCw, Settings2, ShieldCheck, Smartphone, Trash2, TriangleAlert, Type, X, ico } from "./Icon";
 
 function useEsc(close: () => void) {
@@ -777,35 +777,301 @@ function Notes({ notes }: { notes?: string }) {
   );
 }
 
-function ScreenshotDialog({ serial, data, close }: { serial: string; data: string; close: () => void }) {
-  useEsc(close);
-  const device = useStore((s) => s.devices.find((d) => d.serial === serial));
-  const saveIt = async () => {
-    const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
-    const path = await save({ defaultPath: `${(device?.title ?? "screen").replace(/[^\w.-]+/g, "-")}-${stamp}.png`, filters: [{ name: "PNG", extensions: ["png"] }] });
-    if (!path) return;
+const SHOT_FOLDERS: { id: ShotFolder; dir: () => Promise<string> }[] = [
+  { id: "picture", dir: pictureDir },
+  { id: "desktop", dir: desktopDir },
+  { id: "download", dir: downloadDir },
+];
+const COPIED_MS = 1500;
+
+/** After a save, the file can be deleted or moved in Finder. When quokka comes back to the front, and before Show in
+ *  Finder, check it is still there; if not, `gone` puts the dialog back to unsaved so Save works again. */
+function useSavedFile(savedTo: string | null, gone: () => void) {
+  useEffect(() => {
+    if (!savedTo) return;
+    const check = () => void api.savedFileExists(savedTo).then((ok) => !ok && gone()).catch(() => {});
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [savedTo, gone]);
+  return useCallback(async () => {
+    if (!savedTo) return;
+    if (!(await api.savedFileExists(savedTo).catch(() => false))) return gone();
+    await api.revealRecording(savedTo).catch((e) => useStore.getState().flash(errText(e)));
+  }, [savedTo, gone]);
+}
+/** bytes in a base64 string, without decoding it */
+const b64Bytes = (b: string) => Math.floor((b.length * 3) / 4) - (b.endsWith("==") ? 2 : b.endsWith("=") ? 1 : 0);
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / (1024 * 1024)).toFixed(1)} MB`);
+
+/** The screenshot dialog (approved 2026-12-01, preview .hallmark/preview/screenshot.html): the recording dialog's card,
+ *  the shot on its dark stage with a shutter blink and Retake under it, three figures, Copy and a split Save. */
+function ScreenshotDialog({ serial, title, app, at: firstAt, data: firstData, close }: { serial: string; title: string; app?: string; at: number; data: string; close: () => void }) {
+  const [data, setData] = useState(firstData);
+  const [at, setAt] = useState(firstAt);
+  const [shotN, setShotN] = useState(0);
+  const [dims, setDims] = useState<[number, number] | null>(null);
+  const [retaking, setRetaking] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<"ready" | "menu" | "saving" | "saved">("ready");
+  const [note, setNote] = useState<Note | null>(null);
+  const [savedTo, setSavedTo] = useState<string | null>(null);
+  const reveal = useSavedFile(
+    savedTo,
+    useCallback(() => {
+      setSavedTo(null);
+      setMode("ready");
+    }, []),
+  );
+  const [dirs, setDirs] = useState<Partial<Record<ShotFolder, string>>>({});
+  const folder = useStore((s) => s.settings.shotFolder ?? "picture");
+  const copyTimer = useRef(0);
+
+  const d = new Date(at);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
+  const name = `${title.replace(/[^\w.-]+/g, "-")}-${stamp}.png`;
+  const size = kb(b64Bytes(data));
+  const label = (f: ShotFolder) => (dirs[f] ? lastPart(dirs[f]!) : f === "picture" ? "Pictures" : f === "desktop" ? "Desktop" : "Downloads");
+  const busy = retaking || mode === "saving";
+
+  useEffect(() => {
+    void Promise.all(SHOT_FOLDERS.map(async (f) => [f.id, await f.dir().catch(() => "")] as const)).then((l) => setDirs(Object.fromEntries(l.filter(([, v]) => v))));
+    return () => window.clearTimeout(copyTimer.current);
+  }, []);
+
+  const tryClose = useCallback(() => {
+    if (mode === "menu") setMode("ready");
+    else close();
+  }, [mode, close]);
+  useEsc(tryClose);
+
+  const copy = async () => {
     try {
-      await api.writeBinaryFile(path, data);
-      useStore.getState().flash("Screenshot saved");
-      close();
+      const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      setNote(null);
+      setCopied(true);
+      window.clearTimeout(copyTimer.current);
+      copyTimer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
     } catch (e) {
-      useStore.getState().flash(errText(e));
+      setNote({ tone: "error", text: `Couldn’t copy: ${errText(e)}` });
     }
   };
+  const retake = async () => {
+    if (busy) return;
+    setRetaking(true);
+    setMode((m) => (m === "menu" ? "ready" : m));
+    try {
+      const next = await api.screenshot(serial);
+      setData(next);
+      setAt(Date.now());
+      setShotN((n) => n + 1);
+      setDims(null);
+      setNote(null);
+      setCopied(false);
+      setSavedTo(null);
+      setMode("ready");
+    } catch (e) {
+      setNote({ tone: "error", text: `Couldn’t take another: ${errText(e)}. This shot is still here.` });
+    } finally {
+      setRetaking(false);
+    }
+  };
+  const saveTo = async (dest: string) => {
+    setMode("saving");
+    setNote(null);
+    try {
+      await api.saveScreenshot(dest, data);
+      setSavedTo(dest);
+      setMode("saved");
+    } catch (e) {
+      setMode("ready");
+      setNote({ tone: "error", text: `${errText(e)}. Pick another folder.` });
+    }
+  };
+  const saveAs = async () => {
+    setMode("ready");
+    const dir = dirs[folder];
+    const dest = await save({ defaultPath: dir ? await join(dir, name) : name, filters: [{ name: "PNG", extensions: ["png"] }] });
+    if (dest) await saveTo(dest);
+  };
+  const saveDefault = async () => {
+    const dir = dirs[folder];
+    if (!dir) return void saveAs();
+    await saveTo(await join(dir, name));
+  };
+  const pickFolder = async (f: ShotFolder) => {
+    setMode("ready");
+    if (f !== folder) await useStore.getState().setSettings({ shotFolder: f });
+    const dir = dirs[f];
+    if (dir) await saveTo(await join(dir, name));
+  };
+
+  // ⌘C copies (unless text is selected), ⌘S saves, ⌘R takes another
+  const keys = useRef({ copy, retake, saveDefault, mode, busy });
+  keys.current = { copy, retake, saveDefault, mode, busy };
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.shiftKey || e.altKey || e.ctrlKey) return;
+      const k = keys.current;
+      const key = e.key.toLowerCase();
+      if (key === "c" && !window.getSelection()?.toString()) {
+        e.preventDefault();
+        if (!k.busy) void k.copy();
+      } else if (key === "s") {
+        e.preventDefault();
+        if (!k.busy && k.mode !== "saved") void k.saveDefault();
+      } else if (key === "r") {
+        e.preventDefault();
+        void k.retake();
+      }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
+
+  const NoteIcon = note ? NOTE_ICON[note.tone] : null;
+  const wide = !!dims && dims[0] > dims[1];
   return (
-    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="dialog sh-dialog" role="dialog" aria-label="Screenshot">
-        <h3>{device?.title ?? "Screenshot"}</h3>
-        <img className="sh-img" src={`data:image/png;base64,${data}`} alt={`Screenshot of ${device?.title ?? serial}`} />
-        <footer>
-          <button type="button" className="btn" onClick={close}>
-            Close
+    <div className="backdrop" onMouseDown={(e) => e.target === e.currentTarget && tryClose()}>
+      <div className="rec" role="dialog" aria-modal="true" aria-labelledby="shot-title">
+        <div className="rec-stage">
+          <div
+            key={shotN}
+            className="rec-screen shot-screen"
+            data-wide={wide || undefined}
+            data-busy={retaking || undefined}
+            style={dims ? { aspectRatio: `${dims[0]} / ${dims[1]}` } : undefined}
+          >
+            <img
+              src={`data:image/png;base64,${data}`}
+              alt={`Screenshot of ${title}`}
+              onLoad={(e) => {
+                const i = e.currentTarget;
+                if (i.naturalWidth) setDims([i.naturalWidth, i.naturalHeight]);
+              }}
+            />
+            {retaking && <span className="spinner" aria-label="Taking another screenshot" />}
+          </div>
+          <div className="shot-ctl">
+            <button type="button" className="shot-retake" title="Take another (⌘R)" disabled={busy} aria-busy={retaking || undefined} onClick={() => void retake()}>
+              {retaking ? (
+                <>
+                  <span className="spinner" />
+                  Taking another…
+                </>
+              ) : (
+                <>
+                  <RefreshCw {...ico} />
+                  Retake
+                </>
+              )}
+            </button>
+            <kbd>⌘R</kbd>
+          </div>
+        </div>
+        <div className="rec-side">
+          <button type="button" className="icon-btn rec-close" aria-label="Close" title="Close (Esc)" onClick={close}>
+            <X {...ico} />
           </button>
-          <button type="button" className="btn btn--primary" onClick={() => void saveIt()}>
-            <Download {...ico} />
-            Save…
-          </button>
-        </footer>
+          <header className="rec-head">
+            <h2 id="shot-title">{title}</h2>
+            <p>
+              {app ? `${app}, captured` : "Captured"} today at {pad(d.getHours())}:{pad(d.getMinutes())}
+            </p>
+          </header>
+          <dl className="rec-stats">
+            <div>
+              <dt>Width</dt>
+              <dd>{dims ? dims[0] : "–"}</dd>
+            </div>
+            <div>
+              <dt>Height</dt>
+              <dd>{dims ? dims[1] : "–"}</dd>
+            </div>
+            <div>
+              <dt>Size</dt>
+              <dd>{size}</dd>
+            </div>
+          </dl>
+          <div className="rec-file">
+            <span>{name}</span>
+            <span className="muted">PNG, as the device sent it</span>
+          </div>
+          <div className="shot-note" aria-live="polite">
+            {note && NoteIcon && (
+              <p className="rec-note" data-tone={note.tone}>
+                <NoteIcon {...ico} />
+                <span>{note.text}</span>
+              </p>
+            )}
+          </div>
+          <footer className="rec-foot">
+            {copied ? (
+              <button type="button" className="shot-copy" data-done onClick={() => void copy()}>
+                <Check {...ico} />
+                Copied
+              </button>
+            ) : (
+              <button type="button" className="shot-copy" title="Copy to clipboard (⌘C)" disabled={busy} onClick={() => void copy()}>
+                <Copy {...ico} />
+                Copy
+              </button>
+            )}
+            <div className="rec-save" data-saved={mode === "saved" || undefined}>
+              {mode === "saved" ? (
+                <button type="button" className="rec-save-main" onClick={() => void reveal()}>
+                  <Check {...ico} />
+                  <b>Saved to {savedTo ? lastPart(savedTo.slice(0, savedTo.length - lastPart(savedTo).length)) : label(folder)}</b>
+                  <small>Show in Finder</small>
+                </button>
+              ) : mode === "saving" ? (
+                <button type="button" className="rec-save-main" aria-busy="true" disabled style={{ "--p": 1 } as CSSProperties}>
+                  <Download {...ico} />
+                  <b>Saving…</b>
+                  <small>to {label(folder)}</small>
+                </button>
+              ) : (
+                <button type="button" className="rec-save-main" title="Save (⌘S)" disabled={busy} onClick={() => void saveDefault()}>
+                  <Download {...ico} />
+                  <b>Save PNG</b>
+                  <small>
+                    to {label(folder)}, {size}
+                  </small>
+                </button>
+              )}
+              {mode !== "saved" && (
+                <button
+                  type="button"
+                  className="rec-save-more"
+                  aria-label="Save somewhere else"
+                  aria-haspopup="menu"
+                  aria-expanded={mode === "menu"}
+                  disabled={busy}
+                  onClick={() => setMode(mode === "menu" ? "ready" : "menu")}
+                >
+                  <ChevronUp {...ico} />
+                </button>
+              )}
+              {mode === "menu" && (
+                <div className="menu" role="menu">
+                  {SHOT_FOLDERS.filter((f) => dirs[f.id]).map((f) => (
+                    <button key={f.id} type="button" role="menuitemradio" aria-checked={f.id === folder} onClick={() => void pickFolder(f.id)}>
+                      <Folder {...ico} />
+                      <span>{label(f.id)}</span>
+                      {f.id === folder && <Check {...ico} className="ico rec-on" />}
+                    </button>
+                  ))}
+                  <hr />
+                  <button type="button" role="menuitem" onClick={() => void saveAs()}>
+                    <Download {...ico} />
+                    <span>Save as…</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </footer>
+        </div>
       </div>
     </div>
   );
@@ -837,6 +1103,13 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
   const capNote: Note | null = rec.capped ? { tone: "warn", text: "Android stopped it at the 3-minute limit." } : null;
   const [note, setNote] = useState<Note | null>(capNote);
   const [savedTo, setSavedTo] = useState<string | null>(null);
+  const reveal = useSavedFile(
+    savedTo,
+    useCallback(() => {
+      setSavedTo(null);
+      setMode("ready");
+    }, []),
+  );
   const [dirs, setDirs] = useState<Partial<Record<RecordFolder, string>>>({});
   const folder = useStore((s) => s.settings.recordFolder ?? "video");
   const holdTimer = useRef(0);
@@ -1100,7 +1373,7 @@ function RecordingDialog({ title, app, at, rec, close }: { title: string; app?: 
                 </button>
                 <div className="rec-save" data-saved={mode === "saved" || undefined}>
                   {mode === "saved" ? (
-                    <button type="button" className="rec-save-main" onClick={() => savedTo && void api.revealRecording(savedTo).catch((e) => useStore.getState().flash(errText(e)))}>
+                    <button type="button" className="rec-save-main" onClick={() => void reveal()}>
                       <Check {...ico} />
                       <b>Saved to {savedTo ? lastPart(savedTo.slice(0, savedTo.length - lastPart(savedTo).length)) : label(folder)}</b>
                       <small>Show in Finder</small>
@@ -1165,7 +1438,7 @@ export function Modals() {
   if (!modal) return null;
   if (modal.kind === "settings") return <SettingsDialog open={modal} close={close} />;
   if (modal.kind === "about") return <AboutDialog close={close} />;
-  if (modal.kind === "screenshot") return <ScreenshotDialog serial={modal.serial} data={modal.data} close={close} />;
+  if (modal.kind === "screenshot") return <ScreenshotDialog serial={modal.serial} title={modal.title} app={modal.app} at={modal.at} data={modal.data} close={close} />;
   if (modal.kind === "recording") return <RecordingDialog key={modal.rec.path} title={modal.title} app={modal.app} at={modal.at} rec={modal.rec} close={close} />;
   return null;
 }

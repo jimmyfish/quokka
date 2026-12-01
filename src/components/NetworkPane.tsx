@@ -10,7 +10,7 @@ import type { ClientInfo, Header, Mock } from "../types";
 import { VirtualList } from "./VirtualList";
 import { JsonView } from "./JsonView";
 import { BodyView, HeaderTable, StatusLine, statusClass, urlPath } from "./NetBits";
-import { CompareWith, HistoryView, sameEndpoint } from "./HistoryView";
+import { CompareWith, HistoryView } from "./HistoryView";
 import { MocksView } from "./MocksView";
 import { Eraser, FlaskConical, PanelBottom, PanelRight, Search, Terminal, X, ico } from "./Icon";
 import { useSplit } from "./useSplit";
@@ -105,12 +105,10 @@ function Detail({ r, client, onClose, onMock }: { r: NetRequest; client: ClientI
         </button>
         <button type="button" className="subtab" aria-pressed={tab === "res"} onClick={() => setTab("res")}>
           Response
-          {r.status != null && <span className={`n ${statusClass(r.status)}`}>{r.status}</span>}
         </button>
         {r.status != null && (
           <button type="button" className="subtab" aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
             Compare
-            {e && saved && <span className="n">{sameEndpoint(e, saved).length}</span>}
           </button>
         )}
         {insights && (

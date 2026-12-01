@@ -56,7 +56,7 @@ export function WorkHead({ device, client, plugin }: { device?: DeviceInfo; clie
     setBusy(true);
     try {
       const data = await api.screenshot(dev.serial);
-      useStore.getState().openModal({ kind: "screenshot", serial: dev.serial, data });
+      useStore.getState().openModal({ kind: "screenshot", serial: dev.serial, title: dev.title, app: client?.app, at: Date.now(), data });
     } catch (e) {
       useStore.getState().flash(errText(e));
     } finally {

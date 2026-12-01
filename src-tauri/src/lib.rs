@@ -155,6 +155,8 @@ pub fn run() {
             record::read_recording,
             record::save_recording,
             record::discard_recording,
+            record::save_screenshot,
+            record::saved_file_exists,
             record::reveal_recording,
             commands::clear_device_logs,
             commands::debug_overlays,

@@ -29,9 +29,16 @@
 .srv-list .warn .why { color: var(--color-muted); }
 .srv-sub { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
 .srv-label { margin-bottom: var(--space-2xs); color: var(--color-muted); }
-.srv-apps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); max-height: 160px; overflow: auto; }
-.srv-apps li { display: flex; align-items: baseline; gap: var(--space-xs); min-width: 0; }
-.srv-apps .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.srv-apps .since { margin-left: auto; color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* folded: the first three apps, no cap. Shown (data-open): every app, capped at half the window, then it scrolls */
+.srv-apps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); }
+.srv-apps[data-open] { max-height: 50vh; overflow: auto; overscroll-behavior: contain; }
+.srv-apps-more { margin-top: var(--space-xs); }
+/* one app on two lines: name and time, then the device; the name stays on one line, cut at the end (the row's title has it whole) */
+.srv-apps li.srv-app { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-xs); row-gap: 0; align-items: baseline; }
+.srv-app-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-ink); }
+.srv-app-since { color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-app-dev { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
+/* the empty state is a hint sentence: it wraps, never cut */
+.srv-apps li.srv-apps-none { color: var(--color-muted); }
 .srv-foot { display: flex; align-items: baseline; gap: var(--space-2xs); margin-top: var(--space-sm); padding-top: var(--space-xs); border-top: 1px solid var(--color-rule); }
 .srv-foot .link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

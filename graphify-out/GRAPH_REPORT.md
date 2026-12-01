@@ -1,10 +1,10 @@
 # Graph Report - quokka  (2026-12-01)
 
 ## Corpus Check
-- 75 files · ~70,693 words
+- 75 files · ~71,715 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 37 file(s) not represented in the graph (top: .css 32, (none) 2, .lock 1)
-- WARNING: 37 of 137 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
+- Unclassified: 38 file(s) not represented in the graph (top: .css 33, (none) 2, .lock 1)
+- WARNING: 38 of 139 files seen (27%) have no supported extractor and are missing from this graph entirely. It may look complete while representing only part of the codebase.
 
 ## Summary
 - 1093 nodes · 2618 edges · 50 communities (45 shown, 5 thin omitted)
@@ -12,7 +12,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `198b6753`
+- Built from commit: `c6f80b89`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -82,10 +82,10 @@
   src-tauri/src/profile.rs → src-tauri/src/commands.rs
 - `accept_insecure()` --calls--> `now_ms()`  [INFERRED]
   src-tauri/src/server.rs → src-tauri/src/core.rs
-- `sample()` --calls--> `now_ms()`  [INFERRED]
-  src-tauri/src/profile.rs → src-tauri/src/core.rs
 - `serve_client()` --calls--> `now_ms()`  [INFERRED]
   src-tauri/src/server.rs → src-tauri/src/core.rs
+- `sample()` --calls--> `now_ms()`  [INFERRED]
+  src-tauri/src/profile.rs → src-tauri/src/core.rs
 - `start_discovery()` --calls--> `xcrun_available()`  [EXTRACTED]
   src-tauri/src/core.rs → src-tauri/src/ios.rs
 
@@ -287,17 +287,17 @@ Nodes (6): Cell(), parseAs(), Prefs, PrefsPane(), typeOf(), ClientData
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `paths` connect `App Data, Settings, Paths` to `server.rs`, `Certificate Authority`, `commands.rs`?**
-  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Why does `react` connect `PluginConsole.tsx` to `NetworkPane.tsx`, `Frontend Dependencies`, `data.ts`, `LayoutPane.tsx`, `WorkHead.tsx`, `App.tsx`, `LogsPane.tsx`, `JsonView.tsx`, `PrefsPane.tsx`, `UpdateChip.tsx`, `Modals.tsx`, `ProfilerPane.tsx`, `NetworkPane.tsx`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 - **What connects `quokka`, `Android`, `Ios` to the rest of the system?**
   _16 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `server.rs` be split into smaller, more focused modules?**
   _Cohesion score 0.10953058321479374 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `PluginConsole.tsx` to `NetworkPane.tsx`, `Frontend Dependencies`, `data.ts`, `LayoutPane.tsx`, `WorkHead.tsx`, `App.tsx`, `LogsPane.tsx`, `JsonView.tsx`, `PrefsPane.tsx`, `UpdateChip.tsx`, `Modals.tsx`, `ProfilerPane.tsx`, `NetworkPane.tsx`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+- **Why does `paths` connect `App Data, Settings, Paths` to `server.rs`, `Certificate Authority`, `commands.rs`?**
+  _High betweenness centrality (0.022) - this node is a cross-community bridge._
 - **Should `NetworkPane.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.06329113924050633 - nodes in this community are weakly interconnected._
 - **Why does `push` connect `App Data, Settings, Paths` to `with`?**
-  _High betweenness centrality (0.019) - this node is a cross-community bridge._
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `Sidebar.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.10837438423645321 - nodes in this community are weakly interconnected._

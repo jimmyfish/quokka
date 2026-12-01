@@ -11,7 +11,7 @@ import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Recording, Selection, S
 /** Settings sections, in sidebar order. */
 export type SettingsSection = "appearance" | "devices" | "connections" | "network" | "updates";
 
-export type Modal = { kind: "settings"; section?: SettingsSection } | { kind: "about" } | { kind: "screenshot"; serial: string; data: string }
+export type Modal = { kind: "settings"; section?: SettingsSection } | { kind: "about" } | { kind: "screenshot"; serial: string; title: string; app?: string; at: number; data: string }
   | { kind: "recording"; title: string; app?: string; at: number; rec: Recording }
   | null;
 

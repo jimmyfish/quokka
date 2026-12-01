@@ -1,0 +1,38 @@
+/* Hallmark · shape: component (ServerCard, the apps-connected list) · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: none, a popover from the rail's foot · signature: none, a fix: each app reads on two lines, its name on one line, cut at the end · states: none yet, not listening, one app, many-word name, one long word, four apps folded, many apps folded, many apps shown (capped at half the window, scrolling)
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the card keeps the project's popover recipe on purpose; only the row changes */
+/* Port on approval: the .srv-app rules below go into src/components/ServerCard.css, replacing the three .srv-apps li / .muted / .since
+ * rules. ServerCard.tsx gives each <li> className="srv-app" and a title with the full name and device, and renders
+ * <strong className="srv-app-name">, <span className="srv-app-since">, <span className="srv-app-dev">. The empty line becomes
+ * <li className="srv-apps-none"> and wraps: the old nowrap rule cut it mid-word with no ellipsis (a flex <li> never draws one).
+ * Past 3 apps the list folds: ServerCard.tsx keeps an `open` state, renders clients.slice(0, 3) while folded, sets data-open
+ * on the <ul> when shown, and adds <button className="link srv-apps-more" aria-expanded aria-controls> reading
+ * "Show N more" or "Show less". The popover's toggle event folds it back to 3 when the card closes. */
+
+/* ---------- the new row: name and time on line one, the device under them ---------- */
+.srv-apps { gap: var(--space-xs); }
+.srv-apps li.srv-app {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-xs); row-gap: 0; align-items: baseline;
+}
+.srv-app-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--color-ink); }
+.srv-app-since { color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-app-dev { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-muted); }
+/* folded: the first three, no cap. Shown: every app, capped at half the window, then it scrolls (replaces max-height: 160px) */
+.srv-apps { max-height: none; overflow: visible; }
+.srv-apps[data-open] { max-height: 50vh; overflow: auto; overscroll-behavior: contain; }
+.srv-apps-more { margin-top: var(--space-xs); }
+/* the empty state is a hint sentence: it wraps, never cut */
+.srv-apps li.srv-apps-none { display: block; white-space: normal; overflow: visible; color: var(--color-muted); }
+
+/* ---------- preview only: every case side by side, the card as it opens, not in the top layer ---------- */
+.pv-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--space-lg) var(--space-md); align-items: start;
+  max-width: 1080px; margin: 0 auto; padding: var(--space-lg) var(--space-md) var(--space-xl); overflow: auto;
+}
+.pv-case { display: grid; gap: var(--space-xs); min-width: 0; }
+.pv-case h2 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--color-ink); }
+.pv-case p { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.pv-case--now h2 { color: var(--color-muted); }
+.pv-stage { overflow: auto; }
+.srv-card .link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

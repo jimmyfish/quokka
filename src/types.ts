@@ -103,6 +103,8 @@ export interface Settings {
   compact?: boolean;
   /** where the recording dialog's Save video writes: the OS folder for videos, the desktop or downloads */
   recordFolder?: RecordFolder;
+  /** where the screenshot dialog's Save PNG writes: the OS pictures folder, the desktop or downloads */
+  shotFolder?: ShotFolder;
   [k: string]: unknown;
 }
 
@@ -173,6 +175,7 @@ export type Selection =
   | null;
 
 export type RecordFolder = "video" | "desktop" | "download";
+export type ShotFolder = "picture" | "desktop" | "download";
 
 /** A finished screen recording, waiting in quokka's temp folder for the review dialog. */
 export interface Recording {
