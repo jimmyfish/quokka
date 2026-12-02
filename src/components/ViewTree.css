@@ -1,0 +1,18 @@
+/* ViewTree.tsx: the tree column and the screenshot frame of a view tree page (LayoutPane, AutomatorPane). The row
+ * look itself (.ui-row, .ui-caret, .ui-name) is in styles.css, shared with InspectorPane. */
+
+/* View tree rows shown whole: the tree column scrolls sideways to its widest row instead of cutting rows with an
+ * ellipsis. ViewTree gives VirtualList className="ui-tree" and a measured minWidth. Raised over .vrow's own
+ * overflow and ellipsis rules. Approved preview: .hallmark/preview/tree-scroll.html */
+.vlist.ui-tree .vrow { overflow: visible; }
+.vlist.ui-tree .vrow > .grow { flex: 1 0 auto; overflow: visible; text-overflow: clip; }
+
+/* rows the locator search found; the current one keeps the tree's own .cur look (.hallmark/preview/locators.html) */
+.ui-row.loc-hit:not(.cur) { background: color-mix(in srgb, var(--color-accent) 9%, transparent); }
+.ui-row.loc-hit:not(.cur) .ui-name { font-weight: 600; }
+
+/* ShotFrame: a screenshot with views outlined on it */
+.ui-frame { position: relative; max-width: 100%; cursor: crosshair; box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow); }
+.ui-frame img { display: block; max-width: 100%; max-height: calc(100vh - 160px); width: auto; user-select: none; -webkit-user-select: none; }
+.ui-box { position: absolute; pointer-events: none; outline: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
+.ui-box--hover { outline: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, transparent); }

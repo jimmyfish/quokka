@@ -4,7 +4,20 @@
 .st-2 { color: var(--st-2); } .st-3 { color: var(--st-3); } .st-4 { color: var(--st-4); } .st-5 { color: var(--st-5); } .st-pending { color: var(--color-muted); }
 .nt-statusline { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs); font-family: var(--font-mono); }
 .pill.nt-mock { background: color-mix(in srgb, var(--m-patch) 16%, transparent); color: var(--m-patch); }
-.nb { display: grid; gap: var(--space-xs); }
+.nb { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); }
+/* the column may not grow past the pane, so a wide tree scrolls inside it; wrap off keeps code lines whole (.hallmark/preview/wrap-body.html) */
+.nb .jv { overflow-x: auto; }
+.nb .code.code-nowrap { white-space: pre; word-break: normal; overflow-wrap: normal; }
+/* headers, wrap on: the name column is capped, so the value keeps two thirds of the width; a long name breaks at its hyphens.
+ * `.kv.kv-wrap td` outranks the shared `.kv td` rules in styles.css on specificity, not on load order */
+.nb-kv { overflow-x: auto; }
+.kv.kv-wrap { table-layout: fixed; }
+.kv.kv-wrap td:first-child { width: 34%; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.kv.kv-wrap td:last-child { word-break: normal; overflow-wrap: anywhere; }
+/* headers, wrap off: names and values stay on one line each; the table scrolls sideways */
+.kv.kv-nowrap { width: max-content; min-width: 100%; }
+.kv.kv-nowrap td { white-space: nowrap; word-break: normal; }
+.kv.kv-nowrap td:first-child { width: auto; max-width: none; overflow: visible; text-overflow: clip; }
 .nb-meta { display: flex; align-items: center; gap: var(--space-xs); }
 .nb-meta .muted { margin-right: auto; font-size: var(--text-sm); }
 .nb-img { max-width: 100%; max-height: 420px; border: 1px solid var(--color-rule); border-radius: var(--radius-control); background: repeating-conic-gradient(var(--color-paper-2) 0% 25%, transparent 0% 50%) 50% / 16px 16px; }

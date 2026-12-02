@@ -1,5 +1,5 @@
-/* AutomatorPane.tsx: UI Automator, the screen's accessibility tree read through adb. The tree rows, the snapshot frame
- * the locator list and the loading skeleton are shared and live in styles.css. Approved preview: .hallmark/preview/locators.html */
+/* AutomatorPane.tsx: UI Automator, the screen's accessibility tree read through adb. The tree and the screenshot frame
+ * are ViewTree's, the locators Locators', the loading skeleton ViewSkeleton's. Approved preview: .hallmark/preview/locators.html */
 
 /* no screenshot: FLAG_SECURE, or screencap failed */
 .ua-blocked { max-width: 260px; text-align: center; }

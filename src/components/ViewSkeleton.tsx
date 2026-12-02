@@ -1,6 +1,7 @@
 // A view tree page while it waits for its data (UI Automator reading the screen, the UI Debugger waiting for its
-// first frame): bones shaped like the tree, the phone and the attributes, with a slow shine. Rules (.skel-*) are in
-// styles.css. Approved preview: .hallmark/preview/skeleton.html
+// first frame): bones shaped like the tree, the phone and the attributes, with a slow shine.
+// Approved preview: .hallmark/preview/skeleton.html
+import "./ViewSkeleton.css";
 
 /** One bone: a block with a shine passing over it. */
 const Bone = ({ w, h }: { w: string; h?: number }) => <span className="skel-b" style={{ width: w, height: h }} />;

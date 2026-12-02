@@ -3,4 +3,9 @@
 .jv-row { display: flex; align-items: center; min-height: 20px; white-space: pre-wrap; word-break: break-word; }
 .jv-fold { cursor: pointer; border-radius: 4px; }
 .jv-fold:hover { background: var(--color-paper-3); }
-.jv-caret { width: 14px; height: 14px; margin-right: 4px; color: var(--color-muted); }
+.jv-caret { width: 14px; height: 14px; margin-right: var(--space-2xs); color: var(--color-muted); }
+/* wrap on: a leaf flows as text, the key never breaks, the value hangs 2ch under it (.hallmark/preview/wrap-body.html) */
+.jv-row.jv-leaf { display: block; padding-left: calc(var(--in) + 2ch); text-indent: -2ch; word-break: normal; overflow-wrap: anywhere; }
+.jv-leaf .j-key { white-space: nowrap; }
+/* wrap off: every line stays whole; the tree's container scrolls sideways */
+.jv.jv-nowrap .jv-row { white-space: pre; word-break: normal; overflow-wrap: normal; width: max-content; min-width: 100%; }

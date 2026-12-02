@@ -100,6 +100,12 @@ export interface Settings {
   sidebarHidden?: boolean;
   /** ⇧⌘L: every list and detail split puts its detail below the list instead of beside it */
   detailBottom?: boolean;
+  /** the network detail's Wrap headers toggle: false keeps each header on one line and scrolls sideways; unset means on */
+  wrapHeaders?: boolean;
+  /** the network detail's Wrap body toggle: false keeps every line whole and scrolls sideways; unset means on */
+  wrapBody?: boolean;
+  /** the UI Automator / UI Debugger Attributes JSON's Wrap toggle: false keeps every line whole and scrolls sideways; unset means on */
+  wrapAttrs?: boolean;
   compact?: boolean;
   /** where the recording dialog's Save video writes: the OS folder for videos, the desktop or downloads */
   recordFolder?: RecordFolder;

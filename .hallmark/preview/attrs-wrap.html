@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of the attributes side column in quokka's UI Automator and UI Debugger: a Wrap and a Copy on the Attributes heading, for the JSON view. Wrap on flows long values; wrap off keeps every line whole and scrolls sideways.">
+<title>quokka · attributes wrap preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/components/LayoutPane.css">
+<link rel="stylesheet" href="../../src/components/AutomatorPane.css">
+<link rel="stylesheet" href="../../src/components/Locators.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="attrs-wrap.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wrap" viewBox="0 0 24 24"><path d="m16 16-2 2 2 2"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="M3 18h7"/><path d="M3 6h18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-pane">Pane</label>
+    <select class="field" id="pv-pane">
+      <option value="ua" selected>UI Automator</option>
+      <option value="uid">UI Debugger</option>
+    </select>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="on" selected>JSON, wrap on (default)</option>
+      <option value="off">JSON, wrap off (scroll sideways)</option>
+      <option value="table">Table (no wrap toggle)</option>
+      <option value="copied">JSON, attributes copied (Attributes copy)</option>
+      <option value="hover">Wrap toggle hover</option>
+      <option value="focus">Wrap toggle keyboard focus</option>
+      <option value="none">Nothing picked</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint">Wrap and Copy sit on the Attributes heading while JSON is on; the head keeps Table / JSON and its copy as today. Click Wrap to flip; the choice is kept for both panes and across restarts.</p>
+  </div>
+
+  <div class="pv-stage">
+    <section class="detail ui-attrs pv-col" aria-label="Attributes" id="col">
+      <p class="muted">Loading the preview needs scripting; the port renders this from React.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const UA = {
+    title: "TextView",
+    locators: [
+      ["id", "dev.quokka.sample:id/order_note", "unique"],
+      ["-android uiautomator", 'new UiSelector().resourceId("dev.quokka.sample:id/order_note")', "unique"],
+      ["xpath", '//android.widget.TextView[@resource-id="dev.quokka.sample:id/order_note"]', "unique"],
+    ],
+    attrs: {
+      index: "0", text: "Leave the parcel with the building concierge if nobody answers; the side gate code is 4471 and the lift to floor 12 is on the left past the mailboxes.",
+      "resource-id": "dev.quokka.sample:id/order_note", class: "android.widget.TextView", package: "dev.quokka.sample", "content-desc": "",
+      checkable: false, checked: false, clickable: false, enabled: true, focusable: false, focused: false, scrollable: false,
+      "long-clickable": false, password: false, selected: false, bounds: "[42,1352][1038,1539]", "drawing-order": "3", hint: "",
+    },
+  };
+  const UID = {
+    title: "OrderNoteView",
+    qn: "dev.quokka.sample.checkout.widget.OrderNoteView",
+    tags: ["Native", "TextView"],
+    locators: [
+      ["id", "dev.quokka.sample:id/order_note", "unique"],
+      ["xpath", '//dev.quokka.sample.checkout.widget.OrderNoteView[@resource-id="dev.quokka.sample:id/order_note"]', "unique"],
+    ],
+    attrs: {
+      bounds: { x: 42, y: 1352, width: 996, height: 187 },
+      TextView: { text: "Leave the parcel with the building concierge if nobody answers; the side gate code is 4471 and the lift to floor 12 is on the left past the mailboxes.", textSize: 14, typeface: "sans-serif-medium", maxLines: 4 },
+      View: { id: "dev.quokka.sample:id/order_note", alpha: 1, visibility: "VISIBLE", contentDescription: null, layoutParams: "LinearLayout.LayoutParams(width=MATCH_PARENT, height=WRAP_CONTENT, weight=0.0)" },
+    },
+  };
+  const json = (v) => esc(JSON.stringify(v, null, 2)).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)/g, (m, s, c, b, n) =>
+    s ? `<span class="${c ? "j-key" : "j-str"}">${s}</span>${c ?? ""}` : b ? `<span class="${b === "null" ? "j-null" : "j-bool"}">${b}</span>` : `<span class="j-num">${n}</span>`);
+  const kind = (v) => typeof v === "boolean" ? "boolean" : typeof v === "number" ? "number" : "text";
+  let pane = "ua", state = "on", wrap = true;
+  const draw = () => {
+    const d = pane === "ua" ? UA : UID;
+    if (state === "none") {
+      $("col").innerHTML = `<div class="empty"><p>Pick a view in the tree or on the ${pane === "ua" ? "screenshot" : "snapshot"}.</p></div>`;
+      return;
+    }
+    const isJson = state !== "table";
+    const copied = state === "copied";
+    const headCopy = `<button type="button" class="icon-btn loc-copy" title="Copy attributes as JSON" aria-label="Copy attributes as JSON"><svg aria-hidden="true" class="ico"><use href="#i-copy"/></svg></button>`;
+    const tools = `<div class="loc-attrs-h"><h4>Attributes</h4>
+      <button type="button" class="icon-btn loc-wrap${state === "hover" ? " is-hover" : ""}${state === "focus" ? " is-focus" : ""}" id="wrap" title="Wrap attributes" aria-label="Wrap attributes" aria-pressed="${wrap}"><svg aria-hidden="true" class="ico"><use href="#i-wrap"/></svg></button>
+      <button type="button" class="icon-btn loc-copy${copied ? " is-done" : ""}" title="${copied ? "Copied" : "Copy attributes"}" aria-label="${copied ? "Copied" : "Copy attributes"}"><svg aria-hidden="true" class="ico"><use href="#i-${copied ? "check" : "copy"}"/></svg></button></div>`;
+    const locs = d.locators.map(([by, sel, n]) => `<div class="loc-row"><span class="j-key">${esc(by)}</span><code class="loc-sel">${esc(sel)}</code><span class="loc-n">${n}</span><button type="button" class="icon-btn loc-copy" title="Copy ${esc(by)} locator" aria-label="Copy ${esc(by)} locator"><svg aria-hidden="true" class="ico"><use href="#i-copy"/></svg></button></div>`).join("");
+    let extra = "";
+    if (pane === "uid") extra = `<p class="ui-qn selectable">${esc(d.qn)}</p><p class="ui-tags">${d.tags.map((t) => `<span class="pill">${t}</span>`).join("")}</p>`;
+    let body;
+    if (isJson) body = `${tools}<pre class="loc-json selectable${wrap ? "" : " loc-nowrap"}">${json(d.attrs)}</pre>`;
+    else if (pane === "ua") body = `<h4>Attributes</h4>` + Object.entries(d.attrs).map(([k, v]) => `<div class="ui-attr"><span class="j-key">${esc(k)}</span><span class="ui-val t-${kind(v)}">${esc(v)}</span></div>`).join("");
+    else body = Object.entries(d.attrs).map(([g, o]) => `<h4>${g === "bounds" ? "Bounds" : g}</h4>` + (g === "bounds"
+      ? `<div class="ui-attr"><span class="ui-val">${o.x}, ${o.y}  ${o.width} × ${o.height}</span></div>`
+      : Object.entries(o).map(([k, v]) => `<div class="ui-attr"><span class="j-key">${esc(k)}</span><span class="ui-val t-${kind(v)}">${esc(v)}</span></div>`).join(""))).join("");
+    $("col").innerHTML = `
+      <div class="detail-head">
+        <span class="title">${d.title}</span>
+        <div class="seg loc-view" role="group" aria-label="Show attributes as">
+          <button type="button" data-v="table" aria-pressed="${!isJson}">Table</button>
+          <button type="button" data-v="json" aria-pressed="${isJson}">JSON</button>
+        </div>
+        ${headCopy}
+      </div>
+      <div class="detail-body"><h4>Locators</h4><div class="loc-list">${locs}</div>${extra}${body}</div>`;
+    $("wrap")?.addEventListener("click", () => { wrap = !wrap; draw(); });
+    $("col").querySelector(".loc-view").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      state = b.dataset.v === "table" ? "table" : wrap ? "on" : "off";
+      $("pv-state").value = state; draw();
+    });
+  };
+  const pick = () => {
+    state = $("pv-state").value;
+    pane = $("pv-pane").value;
+    wrap = state !== "off";
+    draw();
+  };
+  $("pv-state").addEventListener("change", pick);
+  $("pv-pane").addEventListener("change", pick);
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    $("pv-theme").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
+  // deep link: attrs-wrap.html#off/dark/uid
+  const [hs, ht, hp] = location.hash.slice(1).split("/");
+  if ([...$("pv-state").options].some((o) => o.value === hs)) $("pv-state").value = hs;
+  if (hp === "uid") $("pv-pane").value = "uid";
+  const th = ht === "dark" ? "dark" : "light";
+  document.documentElement.dataset.theme = th;
+  $("pv-theme").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.theme === th)));
+  pick();
+})();
+</script>
+</body>
+</html>

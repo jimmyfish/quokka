@@ -1,0 +1,39 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's detail head, subtabs and body bar, kept · signature: a Wrap toggle for the headers and another for the body, each kept on its own; wrap on caps the header name column so values get room and keeps JSON keys whole, wrap off keeps every line whole and scrolls sideways · states: narrow wrap on, narrow wrap off, narrow today, JSON wrap on, JSON wrap off, Raw wrap off, text body, wide wrap on, headers off body on, headers on body off, headers toggle hover, body toggle focus, image body (no body toggle), no headers (no headers bar)
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the headers gain a bar of their own; it is the body bar's .nb-meta recipe (count left, controls right) and .icon-btn and its pressed state, so it adds no new mark */
+/* Port on approval:
+ *  - the .jv-leaf and .jv-nowrap rules into src/components/JsonView.css; JsonView takes a `wrap` prop, a leaf row gets .jv-leaf and --in (its indent) instead of padding-left
+ *  - the .nb and .kv rules into src/components/NetBits.css; HeaderTable renders an .nb bar (count, Wrap headers) and its table in .nb-kv with kv-wrap or kv-nowrap
+ *  - BodyView's bar takes Wrap body after Tree / JSON / Raw, for json and text bodies; no toggle in the detail head
+ *  - settings.wrapHeaders and settings.wrapBody (unset means on), each kept for every request and every restart
+ *  .is-hover, .is-focus, .pv-old and every .pv- rule are preview-only. */
+
+/* ---------- the body bar: the column may not grow past the pane, so a wide tree scrolls inside it ---------- */
+.nb { grid-template-columns: minmax(0, 1fr); }
+.nb .jv { overflow-x: auto; }
+
+/* ---------- headers, wrap on: the name column is capped, so the value keeps two thirds of the width; a long name breaks at its hyphens ---------- */
+.nb-kv { overflow-x: auto; }
+.kv.kv-wrap { table-layout: fixed; }
+.kv.kv-wrap td:first-child { width: 34%; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.kv.kv-wrap td:last-child { word-break: normal; overflow-wrap: anywhere; }
+/* headers, wrap off: names and values stay on one line each; the table scrolls sideways */
+.kv.kv-nowrap { width: max-content; min-width: 100%; }
+.kv.kv-nowrap td { white-space: nowrap; word-break: normal; }
+.kv.kv-nowrap td:first-child { width: auto; max-width: none; overflow: visible; text-overflow: clip; }
+
+/* ---------- wrap on: a leaf flows as text, the key never breaks, the value hangs 2ch under it ---------- */
+.jv-row.jv-leaf { display: block; padding-left: calc(var(--in) + 2ch); text-indent: -2ch; word-break: normal; overflow-wrap: anywhere; }
+.jv-leaf .j-key { white-space: nowrap; }
+
+/* ---------- wrap off: every line stays whole; the tree and the code block scroll sideways ---------- */
+.jv.jv-nowrap .jv-row { white-space: pre; word-break: normal; overflow-wrap: normal; width: max-content; min-width: 100%; }
+.nb .code.code-nowrap { white-space: pre; word-break: normal; overflow-wrap: normal; }
+
+/* ---------- preview frame only ---------- */
+.pv-stage { display: grid; justify-items: start; }
+.pv-detail { height: 100%; width: 100%; max-width: 360px; border-right: 1px solid var(--color-rule); }
+.pv-detail.pv-wide { max-width: 760px; }
+.icon-btn.is-hover { background: var(--color-paper-2); color: var(--color-ink); }
+.icon-btn.is-focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }

@@ -57,8 +57,6 @@ pub async fn screenshot(core: State<'_, CoreState>, serial: String) -> Result<St
             adb::screenshot(&adb, &serial).await?
         }
         ("iOS", "simulator") => ios::screenshot(&serial).await?,
-        // a phone: through WebDriverAgent, when it runs
-        ("iOS", "physical") => return crate::wda::screenshot(&crate::wda::Target { udid: &serial, simulator: false }).await,
         _ => return Err("quokka can't take screenshots of this device".into()),
     };
     Ok(base64::engine::general_purpose::STANDARD.encode(png))
@@ -87,34 +85,11 @@ pub async fn set_debug_overlay(core: State<'_, CoreState>, serial: String, name:
     adb::set_overlay(&adb, &serial, &name, on).await
 }
 
-/// The screen's accessibility tree for the UI Automator page, any app, no SDK: `uiautomator dump` on Android,
-/// WebDriverAgent's page source (XCUIElementType XML) on an iPhone or a simulator.
+/// The screen's accessibility tree for the UI Automator page (`uiautomator dump`): any app, no SDK.
 #[tauri::command]
 pub async fn ui_dump(core: State<'_, CoreState>, serial: String) -> Result<String, String> {
-    if let Some(t) = wda_target(&core, &serial) {
-        return crate::wda::source(&t).await;
-    }
     let adb = android_device(&core, &serial, "UI Automator needs")?;
     adb::ui_dump(&adb, &serial).await
-}
-
-/// An iOS device WebDriverAgent can run on.
-fn wda_target<'a>(core: &CoreState, serial: &'a str) -> Option<crate::wda::Target<'a>> {
-    let d = core.0.device(serial)?;
-    (d.os == "iOS" && matches!(d.kind.as_str(), "physical" | "simulator")).then(|| crate::wda::Target { udid: serial, simulator: d.kind == "simulator" })
-}
-
-/// Starts WebDriverAgent on an iPhone or simulator from Appium's earlier build; resolves once it answers.
-#[tauri::command]
-pub async fn wda_start(core: State<'_, CoreState>, serial: String) -> Result<(), String> {
-    let t = wda_target(&core, &serial).ok_or("WebDriverAgent runs on iPhones and iOS simulators")?;
-    crate::wda::start(&t).await
-}
-
-/// Stops the WebDriverAgent quokka started on this device.
-#[tauri::command]
-pub fn wda_stop(serial: String) {
-    crate::wda::stop(&serial);
 }
 
 /// Clears the device's log buffer (`adb logcat -c`); simulators keep no buffer to clear.

@@ -1,11 +1,12 @@
 import "./JsonView.css";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { ChevronDown, ChevronRight, ico } from "./Icon";
 
-/** A JSON value as a tree: objects and arrays fold, leaves wear the JSON colours. */
-export function JsonView({ value, open = 2, name }: { value: unknown; open?: number; name?: string }) {
+/** A JSON value as a tree: objects and arrays fold, leaves wear the JSON colours.
+ *  wrap off: every line stays whole and the tree scrolls sideways (.hallmark/preview/wrap-body.html). */
+export function JsonView({ value, open = 2, name, wrap = true }: { value: unknown; open?: number; name?: string; wrap?: boolean }) {
   return (
-    <div className="jv selectable">
+    <div className={wrap ? "jv selectable" : "jv jv-nowrap selectable"}>
       <Node value={value} depth={0} open={open} name={name} />
     </div>
   );
@@ -25,7 +26,8 @@ function Node({ value, depth, open, name }: { value: unknown; depth: number; ope
   const label = name !== undefined && <span className="j-key">{name}: </span>;
   if (!isObj)
     return (
-      <div className="jv-row" style={{ paddingLeft: depth * 14 + 18 }}>
+      // a leaf flows as text: the key never breaks, a long value hangs under it (--in is the indent, JsonView.css)
+      <div className="jv-row jv-leaf" style={{ "--in": `${depth * 14 + 18}px` } as CSSProperties}>
         {label}
         <Leaf v={value} />
       </div>

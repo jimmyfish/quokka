@@ -35,17 +35,13 @@ export interface InspState {
   refreshing: number;
   /** the view last tapped on the device; `seq` moves with each tap */
   tapped?: { id: string; seq: number };
-  /** every view has been fetched (loadAll), so locators count over the whole screen */
-  complete: boolean;
-  /** loadAll is on its way */
-  loadingAll: boolean;
 }
 
 const states = new Map<string, InspState>();
 
 export function inspState(client: string): InspState {
   let s = states.get(client);
-  if (!s) states.set(client, (s = { nodes: new Map(), status: "idle", expanded: new Set(), loading: new Set(), refreshing: 0, complete: false, loadingAll: false }));
+  if (!s) states.set(client, (s = { nodes: new Map(), status: "idle", expanded: new Set(), loading: new Set(), refreshing: 0 }));
   return s;
 }
 
@@ -115,7 +111,6 @@ export async function loadRoot(client: string): Promise<void> {
     s.rootId = root.id;
     s.loading.clear();
     s.refreshing = 0;
-    s.complete = false;
     // follow the one branch (a child with children of its own) until the tree forks
     let at: InspNode | undefined = root;
     for (let depth = 0; at && depth < 16; depth++) {
@@ -130,29 +125,6 @@ export async function loadRoot(client: string): Promise<void> {
     s.error = errText(e);
   }
   touch(key(client));
-}
-
-/** Fetches every view not fetched yet, a level at a time, so locators can be counted over the whole screen. */
-export async function loadAll(client: string): Promise<void> {
-  const s = inspState(client);
-  if (s.loadingAll || s.complete || s.rootId == null) return;
-  s.loadingAll = true;
-  touch(key(client));
-  try {
-    for (let round = 0; round < 64; round++) {
-      const missing = new Set<string>();
-      for (const n of s.nodes.values()) for (const c of n.children) if (!s.nodes.has(c)) missing.add(c);
-      if (!missing.size || s.nodes.size > 20000) break;
-      const ids = [...missing];
-      for (let i = 0; i < ids.length; i += 200) await fetchNodes(client, ids.slice(i, i + 200));
-    }
-  } catch {
-    // counts stay on what was fetched; trying again on every change would flood a struggling app
-  } finally {
-    s.complete = true;
-    s.loadingAll = false;
-    touch(key(client));
-  }
 }
 
 /** Changes one value on the device. `path` is the section, then the keys down to the value. */
@@ -203,7 +175,6 @@ onPluginMessage(INSPECTOR, (client, method, p) => {
     const ids = ((p.nodes as { id: unknown }[]) ?? []).map((n) => String(n.id)).filter((id) => s.nodes.has(id));
     if (!ids.length) return;
     s.refreshing += ids.length;
-    s.complete = false;
     touch(key(client));
     void fetchNodes(client, ids)
       .then(() => Promise.all(ids.filter((id) => s.expanded.has(id)).map((id) => loadChildren(client, id))))

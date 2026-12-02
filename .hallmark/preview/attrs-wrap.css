@@ -1,0 +1,26 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's side column head (title, Table / JSON, copy), kept unchanged · signature: a Wrap and a Copy on the Attributes heading, for the JSON view; the head keeps Table / JSON and its copy; wrap on flows long values onto the next line, wrap off keeps every line whole and the block scrolls sideways · states: UI Automator and UI Debugger; JSON wrap on, JSON wrap off, Table (no wrap toggle), attributes copied, wrap toggle hover, wrap toggle keyboard focus, nothing picked
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the Attributes heading gains a row of its own; its two buttons are the locator rows' .loc-copy size and the network body's Wrap icon and pressed state, so it adds no new mark */
+/* Port on approval (ported 2026-12-02):
+ *  - .loc-attrs-h, .loc-wrap and .loc-json.loc-nowrap into src/components/Locators.css
+ *  - JsonBlock renders the Attributes heading row (h4, Wrap attributes, Copy attributes) above its block, so both
+ *    AutomatorPane and LayoutPane get it from that one change; their own JSON-mode <h4>Attributes</h4> goes
+ *  - the head (AttrsHeadTools: Table / JSON and its copy) is unchanged; Table view is unchanged
+ *  - settings.wrapAttrs (unset means on), kept for every view, both panes and across restarts
+ *  .is-hover, .is-focus and every .pv- rule are preview-only. */
+
+/* ---------- the Attributes heading row: the heading, then Wrap and Copy at the right ---------- */
+.loc-attrs-h { display: flex; align-items: center; gap: var(--space-3xs); margin: var(--space-md) 0 var(--space-2xs); }
+.ui-attrs .detail-body .loc-attrs-h h4 { flex: 1; margin: 0; }
+.loc-wrap { width: 24px; height: 24px; }
+.loc-wrap .ico { width: 14px; height: 14px; }
+
+/* ---------- wrap off: every line stays whole; the block scrolls sideways inside the column ---------- */
+.loc-json.loc-nowrap { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+
+/* ---------- preview frame only ---------- */
+.pv-stage { display: grid; justify-items: start; }
+.pv-col { height: 100%; width: 100%; max-width: 400px; border-right: 1px solid var(--color-rule); border-left: 1px solid var(--color-rule); }
+.icon-btn.is-hover { background: var(--color-paper-2); color: var(--color-ink); }
+.icon-btn.is-focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
