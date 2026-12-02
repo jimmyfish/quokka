@@ -159,7 +159,9 @@ export function ShotFrame({
 }) {
   const outline = (key: string | null, hovered: boolean) => {
     const b = key != null ? box(key) : null;
-    return b && <div key={key} className={`ui-box${hovered ? " ui-box--hover" : ""}`} style={b} />;
+    // the hover and the picked outline are siblings and are often the same view: prefix the key, or React sees two
+    // children with one key and leaves stale outlines behind
+    return b && <div key={`${hovered ? "h" : "p"}:${key}`} className={`ui-box${hovered ? " ui-box--hover" : ""}`} style={b} />;
   };
   return (
     <div className="ui-frame" onClick={onPick}>
