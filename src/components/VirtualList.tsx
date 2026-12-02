@@ -13,6 +13,7 @@ export function VirtualList({
   className,
   header,
   minWidth,
+  reveal,
 }: {
   count: number;
   rowHeight: number;
@@ -23,6 +24,8 @@ export function VirtualList({
   header?: React.ReactNode;
   /** the narrowest the columns go: below it the list scrolls sideways, header and rows together */
   minWidth?: number;
+  /** a row to scroll into view when it changes (a search's current match) */
+  reveal?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState(0);
@@ -45,6 +48,18 @@ export function VirtualList({
     el.scrollTop = el.scrollHeight;
     setTop(el.scrollTop);
   }, [count, follow, height]);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || reveal == null || reveal < 0) return;
+    const headH = header ? rowHeight + 4 : 0;
+    const y = headH + reveal * rowHeight;
+    if (y < el.scrollTop + headH || y + rowHeight > el.scrollTop + el.clientHeight) {
+      el.scrollTop = Math.max(0, y - el.clientHeight / 2);
+      setTop(el.scrollTop);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reveal]);
 
   const onScroll = () => {
     const el = ref.current;

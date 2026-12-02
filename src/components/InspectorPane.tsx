@@ -2,12 +2,15 @@ import "./InspectorPane.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { errText } from "../lib/api";
 import { useVersion } from "../lib/data";
-import { expand, highlight, inspState, loadRoot, search, setPicking, setValue, type InspNode } from "../lib/inspector";
+import { expand, highlight, inspState, loadAll, loadRoot, search, setPicking, setValue, type InspNode } from "../lib/inspector";
+import { inspLocTree, type LocTree } from "../lib/locators";
 import type { ClientInfo } from "../types";
 import { OverlayBar } from "./OverlayBar";
 import { VirtualList } from "./VirtualList";
+import { rowChars, treeMinWidth } from "./treeWidth";
 import { useSplit } from "./useSplit";
-import { ChevronDown, ChevronRight, RefreshCw, ScanSquare, Search, SquareMousePointer, ico } from "./Icon";
+import { AttrsHeadTools, JsonBlock, LocError, LocatorList, SearchBy, StepControls, useAttrsView, useLocatorSearch } from "./Locators";
+import { ChevronDown, ChevronRight, RefreshCw, ScanSquare, SquareMousePointer, ico } from "./Icon";
 
 const ROW = 26;
 
@@ -91,7 +94,16 @@ type Path = string[];
 const pathKey = (p: Path) => p.join("\u0000");
 
 /** The picked view's sections, each value editable where the app allows it. */
-function Props({ client, node }: { client: string; node: InspNode }) {
+/** The app's sections as plain JSON: wrapped values (InspectorValue) unwrapped. */
+function plain(v: unknown): unknown {
+  if (isWrapped(v)) return plain(v.value);
+  if (Array.isArray(v)) return v.map(plain);
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, plain(x)]));
+  return v;
+}
+
+function Props({ client, node, tree, counting }: { client: string; node: InspNode; tree: LocTree | null; counting: boolean }) {
+  const [json, setJson] = useAttrsView();
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -238,14 +250,23 @@ function Props({ client, node }: { client: string; node: InspNode }) {
       <div className="detail-head">
         <span className="title">{node.name}</span>
         {idAttr && <span className="pill ins-head-id">id/{idAttr}</span>}
+        <AttrsHeadTools json={json} setJson={setJson} value={() => plain(node.data)} />
       </div>
       <div className="detail-body">
-        {Object.entries(node.data).map(([section, body]) => (
-          <div key={section}>
-            <h4>{section}</h4>
-            {isFolder(body) ? Object.entries(body as Record<string, unknown>).map(([k, x]) => row([section, k], k, x, 0)) : row([section], section, body, 0)}
-          </div>
-        ))}
+        <LocatorList tree={tree} pick={node.id} flipper counting={counting} />
+        {json ? (
+          <>
+            <h4>Attributes</h4>
+            <JsonBlock value={plain(node.data)} />
+          </>
+        ) : (
+          Object.entries(node.data).map(([section, body]) => (
+            <div key={section}>
+              <h4>{section}</h4>
+              {isFolder(body) ? Object.entries(body as Record<string, unknown>).map(([k, x]) => row([section, k], k, x, 0)) : row([section], section, body, 0)}
+            </div>
+          ))
+        )}
       </div>
     </>
   );
@@ -260,7 +281,22 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [lit, setLit] = useState(true);
   const [picking, setPickingOn] = useState(false);
-  const [q, setQ] = useState("");
+  const os = client.os === "iOS" ? "ios" : "android";
+  const locTree = useMemo(() => inspLocTree(s, os, client.appId), [v, os, client.appId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ls = useLocatorSearch(locTree, (key) => {
+    setPicked(key);
+    // open the path to it: every view is fetched by now, so the parents are known
+    const parent = new Map<string, string>();
+    for (const n of s.nodes.values()) for (const c of n.children) parent.set(c, n.id);
+    for (let p = parent.get(key); p != null; p = parent.get(p)) s.expanded.add(p);
+    void expand(client.id, parent.get(key) ?? key, true).catch(() => {});
+  });
+  const q = ls.by === "name" ? ls.q : "";
+  const setQ = ls.setQ;
+  // locators count over the whole screen: fetch every view once a view is picked or a locator is searched
+  useEffect(() => {
+    if (s.status === "ready" && (picked != null || ls.by !== "name") && !s.complete && !s.loadingAll) void loadAll(client.id).catch(() => {});
+  }, [client.id, s.status, picked, ls.by, v]); // eslint-disable-line react-hooks/exhaustive-deps
   const [found, setFound] = useState<{ q: string; ids: string[]; error?: string } | null>(null);
   const [searching, setSearching] = useState(false);
   const { split, handle } = useSplit("insp", 0.64);
@@ -327,7 +363,7 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
 
   const rows = useMemo(() => {
     const out: Row[] = [];
-    if (found) {
+    if (found && !ls.active) {
       for (const id of found.ids) {
         const n = s.nodes.get(id);
         if (n) out.push({ id, depth: 0, n });
@@ -346,8 +382,9 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
     walk(s.rootId, 0);
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v, found]);
+  }, [v, found, ls.active]);
 
+  const treeWidth = treeMinWidth(rows.map((r) => ({ depth: r.depth, chars: "wait" in r ? 24 : rowChars(r.n.name, r.n.attributes.map((a) => [a.name, a.value] as [string, string])) })));
   const loading = s.status === "idle" || s.status === "loading";
   const count = loading ? (
     ""
@@ -355,6 +392,11 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
     <span className="ins-busy">
       <span className="spinner" aria-hidden="true" />
       Refreshing {s.refreshing} {s.refreshing === 1 ? "view" : "views"}
+    </span>
+  ) : s.loadingAll && ls.by !== "name" ? (
+    <span className="ins-busy">
+      <span className="spinner" aria-hidden="true" />
+      Fetching every view
     </span>
   ) : searching ? (
     <span className="ins-busy">
@@ -369,10 +411,8 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
 
   const bar = (
     <div className="pane-bar">
-      <label className="search">
-        <Search {...ico} />
-        <input className="field" placeholder="Find a view by name or id" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} disabled={loading} />
-      </label>
+      <SearchBy s={ls} os={os} nameLabel="Name" placeholder="Find a view by name or id" disabled={loading} />
+      {ls.active && <StepControls s={ls} />}
       <button
         type="button"
         className="icon-btn"
@@ -397,7 +437,7 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
       <button type="button" className="icon-btn" title="Reload the tree" aria-label="Reload the tree" disabled={loading} onClick={() => void loadRoot(client.id)}>
         <RefreshCw {...ico} />
       </button>
-      <span className="count">{count}</span>
+      {!ls.active && <span className="count">{count}</span>}
     </div>
   );
 
@@ -460,6 +500,7 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
   return (
     <div className="pane">
       {bar}
+      <LocError s={ls} />
       {overlays}
       {picking && (
         <div className="ins-pick" role="status">
@@ -472,7 +513,7 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
       )}
       <div {...split(true)}>
         <div className="ins-tree">
-          {found && !found.ids.length ? (
+          {found && !ls.active && !found.ids.length ? (
             <div className="state">
               <div className="empty">
                 {found.error ? <p className="ui-err">{found.error}</p> : <p>No view on the device matches “{found.q}”.</p>}
@@ -482,6 +523,9 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
             <VirtualList
               count={rows.length}
               rowHeight={ROW}
+              reveal={picked != null ? rows.findIndex((r) => !("wait" in r) && r.id === picked) : -1}
+              className="ui-tree"
+              minWidth={treeWidth}
               render={(i) => {
                 const r = rows[i];
                 if ("wait" in r)
@@ -493,11 +537,11 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
                   );
                 const { id, depth, n } = r;
                 const open = s.expanded.has(id);
-                const kids = n.children.length > 0 && !found;
+                const kids = n.children.length > 0 && (!found || ls.active);
                 return (
                   <div
                     key={id}
-                    className={`vrow ui-row${picked === id ? " cur" : ""}`}
+                    className={`vrow ui-row${picked === id ? " cur" : ""}${ls.active && ls.hitSet.has(id) ? " loc-hit" : ""}`}
                     style={{ height: ROW, paddingLeft: 8 + depth * 14 }}
                     aria-selected={picked === id}
                     onClick={() => setPicked(id)}
@@ -533,7 +577,7 @@ export function InspectorPane({ client }: { client: ClientInfo }) {
         {handle}
         <section className="detail ui-attrs" aria-label="Properties">
           {pickedNode ? (
-            <Props key={pickedNode.id} client={client.id} node={pickedNode} />
+            <Props key={pickedNode.id} client={client.id} node={pickedNode} tree={locTree} counting={!s.complete} />
           ) : (
             <div className="empty">
               <p>Pick a view in the tree, or tap one on the device.</p>

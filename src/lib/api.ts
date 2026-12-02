@@ -13,6 +13,8 @@ export const api = {
   listClients: () => invoke<ClientInfo[]>("list_clients"),
   connectionLog: () => invoke<ConnRecord[]>("connection_log"),
   screenshot: (serial: string) => invoke<string>("screenshot", { serial }),
+  /** the screen's accessibility tree from `uiautomator dump` (XML); Android through adb, any app */
+  uiDump: (serial: string) => invoke<string>("ui_dump", { serial }),
   startRecording: (serial: string) => invoke<void>("start_recording", { serial }),
   stopRecording: (serial: string) => invoke<Recording>("stop_recording", { serial }),
   cancelRecording: (serial: string) => invoke<void>("cancel_recording", { serial }),

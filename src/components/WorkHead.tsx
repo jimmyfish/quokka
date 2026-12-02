@@ -48,7 +48,8 @@ export function WorkHead({ device, client, plugin }: { device?: DeviceInfo; clie
   const [busy, setBusy] = useState(false);
   const live = useRec((s) => s.live);
   const mine = !!dev && live?.serial === dev.serial;
-  const title = client && plugin ? pluginMeta(plugin).title : sel?.kind === "device" && sel.plugin === "crashes" ? "Crashes" : "Logs";
+  const devTitle = { logs: "Logs", crashes: "Crashes", automator: "UI Automator" } as const;
+  const title = client && plugin ? pluginMeta(plugin).title : sel?.kind === "device" ? devTitle[sel.plugin] : "Logs";
   const canShoot = dev && dev.kind !== "dummy" && (dev.state === "device" || dev.state === "connected");
 
   const shoot = async () => {

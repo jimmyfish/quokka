@@ -1,0 +1,14 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: none, the tree column only · signature: view tree rows shown whole, the column scrolling sideways to the widest row instead of cutting each one with an ellipsis · states: narrow (scrolls), scrolled right, wide (no scroll), picked row, search hits
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: S, a wide row pushes the bar's scroll thumb far right, so the picked row is revealed by vertical scroll only */
+/* Port on approval (ported 2026-12-02): the .ui-tree rules go into src/styles.css beside the .ui-row rules (LayoutPane, InspectorPane and AutomatorPane
+ * all pass className="ui-tree" to VirtualList, with minWidth measured from the widest row). .tv-* is preview-only. */
+
+/* the tree column at a fixed width, as in the pane */
+.tv-col { display: flex; flex-direction: column; height: 100%; border-right: 1px solid var(--color-rule); background: var(--color-canvas); color: var(--color-ink); }
+.tv-stage { display: flex; height: 100%; }
+
+/* rows keep their whole text: the list is as wide as its widest row and scrolls sideways */
+.vlist.ui-tree .vrow { overflow: visible; }
+.vlist.ui-tree .vrow > .grow { flex: 1 0 auto; overflow: visible; text-overflow: clip; }

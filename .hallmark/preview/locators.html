@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of Appium-style locators in quokka: each picked view's locators with match counts and copy, attributes as a table or JSON,, a search by locator in the UI Debugger and Layout Inspector, and a new UI Automator device page that reads any Android screen without the Flipper SDK.">
+<title>quokka · locators preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/Sidebar.css">
+<link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="../../src/components/LayoutPane.css">
+<link rel="stylesheet" href="../../src/components/InspectorPane.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="locators.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-pick" viewBox="0 0 24 24"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z"/><path d="M21 11V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="8" height="8" x="8" y="8" rx="1"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-square" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-pane">Pane</label>
+    <select class="field" id="pv-pane">
+      <option value="uid">UI Debugger</option>
+      <option value="insp">Layout Inspector</option>
+      <option value="ua" selected>UI Automator (new, no SDK)</option>
+    </select>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="none">Nothing picked</option>
+      <option value="picked" selected>A view picked</option>
+      <option value="repeat">Picked view’s id repeats</option>
+      <option value="copied">Locator copied</option>
+      <option value="json">Attributes as JSON</option>
+      <option value="jsoncopied">Attributes JSON copied</option>
+      <option value="nolocator">Picked view has nothing to find it by</option>
+      <option value="counting" data-insp>Layout Inspector: fetching every view</option>
+      <option value="match">Search by id, 3 matches</option>
+      <option value="nomatch">Search by xpath, no match</option>
+      <option value="invalid">Search, invalid xpath</option>
+      <option value="reading" data-ua>UI Automator: reading the screen</option>
+      <option value="failed" data-ua>UI Automator: could not read</option>
+      <option value="refreshing" data-ua>UI Automator: refreshing</option>
+      <option value="blocked" data-ua data-android>UI Automator: screenshot blocked</option>
+      <option value="noshot" data-ua>UI Automator: no screenshot</option>
+      <option value="wdaoff" data-ua data-ios>UI Automator, iPhone: WebDriverAgent not running</option>
+      <option value="wdastarting" data-ua data-ios>UI Automator, iPhone: starting WebDriverAgent</option>
+      <option value="wdafailed" data-ua data-ios>UI Automator, iPhone: WebDriverAgent did not start</option>
+      <option value="wdanobuild" data-ua data-ios>UI Automator, iPhone: no WebDriverAgent build</option>
+    </select>
+    <div class="seg" role="group" aria-label="Device" id="pv-os">
+      <button type="button" aria-pressed="true" data-os="android">Android</button>
+      <button type="button" aria-pressed="false" data-os="ios">iOS</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage" id="stage">
+    <noscript><div class="state"><div class="empty"><p>The preview draws the pane with a script. Turn scripting on to see it.</p></div></div></noscript>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const PKG = "com.example.sample";
+
+  // ---------- trees: [depth, name, inline attrs, open (true | false | null = leaf), tag] ----------
+  // tag: "send" = the button picked in most states; "avatar2" = the picked view whose id repeats; "card1..3" = rows the id search finds
+  const TREES = {
+    // UI Debugger and Layout Inspector: the app's own classes, as Flipper reports them
+    uid: [
+      [0, "DecorView", "", true],
+      [1, "LinearLayout", "", true],
+      [2, "FrameLayout", "id=content", true],
+      [3, "ConstraintLayout", "id=root", true],
+      [4, "MaterialToolbar", "id=toolbar", false],
+      [4, "View", "", null, "plain"],
+      [4, "TextInputLayout", "id=amount_input", false],
+      [4, "RecyclerView", "id=recent", true],
+      [5, "MaterialCardView", "id=recent_item", false, "card1"],
+      [5, "MaterialCardView", "id=recent_item", true, "card2"],
+      [6, "ShapeableImageView", "id=avatar", null, "avatar2"],
+      [6, "MaterialTextView", 'text="Rina W."', null],
+      [5, "MaterialCardView", "id=recent_item", false, "card3"],
+      [4, "MaterialButton", 'id=send text="Send now"', null, "send"],
+      [4, "FloatingActionButton", "id=scan", null],
+    ],
+    // UI Automator: the accessibility tree, the same one Appium reads
+    ua: [
+      [0, "android.widget.FrameLayout", "", true],
+      [1, "android.widget.LinearLayout", "", true],
+      [2, "android.widget.FrameLayout", "id=content", true],
+      [3, "android.view.ViewGroup", "id=root", true],
+      [4, "android.view.ViewGroup", "id=toolbar", false],
+      [4, "android.view.View", "", null, "plain"],
+      [4, "android.widget.EditText", 'id=amount text="250.00"', null],
+      [4, "androidx.recyclerview.widget.RecyclerView", "id=recent", true],
+      [5, "android.widget.FrameLayout", "id=recent_item", false, "card1"],
+      [5, "android.widget.FrameLayout", "id=recent_item", true, "card2"],
+      [6, "android.widget.ImageView", "id=avatar", null, "avatar2"],
+      [6, "android.widget.TextView", 'text="Rina W."', null],
+      [5, "android.widget.FrameLayout", "id=recent_item", false, "card3"],
+      [4, "android.widget.Button", 'id=send text="Send now"', null, "send"],
+      [4, "android.widget.ImageButton", 'id=scan desc="Scan QR"', null],
+    ],
+    // UI Automator on an iPhone: WebDriverAgent's tree, Appium's own XCUIElementTypes
+    uaios: [
+      [0, "XCUIElementTypeApplication", 'name="Sample"', true],
+      [1, "XCUIElementTypeWindow", "", true],
+      [2, "XCUIElementTypeOther", "", true],
+      [3, "XCUIElementTypeNavigationBar", 'name="Send money"', false],
+      [3, "XCUIElementTypeOther", "", null, "plain"],
+      [3, "XCUIElementTypeTextField", 'name="amount" value="250.00"', null],
+      [3, "XCUIElementTypeCollectionView", 'name="recent"', true],
+      [4, "XCUIElementTypeCell", 'name="recent_item"', false, "card1"],
+      [4, "XCUIElementTypeCell", 'name="recent_item"', true, "card2"],
+      [5, "XCUIElementTypeImage", 'name="avatar"', null, "avatar2"],
+      [5, "XCUIElementTypeStaticText", 'label="Rina W."', null],
+      [4, "XCUIElementTypeCell", 'name="recent_item"', false, "card3"],
+      [3, "XCUIElementTypeButton", 'name="send" label="Send now"', null, "send"],
+    ],
+    ios: [
+      [0, "UIWindow", "", true],
+      [1, "UITransitionView", "", true],
+      [2, "UIView", "", true],
+      [3, "SendMoneyView", "", true],
+      [4, "UINavigationBar", "", false],
+      [4, "UIView", "", null, "plain"],
+      [4, "UITextField", "id=amount", null],
+      [4, "UICollectionView", "id=recent", true],
+      [5, "RecentCell", "id=recent_item", false, "card1"],
+      [5, "RecentCell", "id=recent_item", true, "card2"],
+      [6, "UIImageView", "id=avatar", null, "avatar2"],
+      [6, "UILabel", 'label="Rina W."', null],
+      [5, "RecentCell", "id=recent_item", false, "card3"],
+      [4, "UIButton", 'id=send label="Send now"', null, "send"],
+    ],
+  };
+
+  // ---------- locators for the picked view: [strategy, selector, matches] ----------
+  const id = (s) => `${PKG}:id/${s}`;
+  const LOC = {
+    android: {
+      send: [
+        ["id", id("send"), 1],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("send")}")`, 1],
+        ["xpath", `//*[@resource-id="${id("send")}"]`, 1],
+      ],
+      avatar2: [
+        ["id", id("avatar"), 3],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("avatar")}").instance(1)`, 1],
+        ["xpath", `(//*[@resource-id="${id("avatar")}"])[2]`, 1],
+      ],
+      card2: [
+        ["id", id("recent_item"), 3],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("recent_item")}").instance(1)`, 1],
+        ["xpath", `(//*[@resource-id="${id("recent_item")}"])[2]`, 1],
+      ],
+    },
+    // UI Automator knows the class Appium sees, so its xpath names it
+    ua: {
+      send: [
+        ["id", id("send"), 1],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("send")}")`, 1],
+        ["xpath", `//android.widget.Button[@resource-id="${id("send")}"]`, 1],
+      ],
+      avatar2: [
+        ["id", id("avatar"), 3],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("avatar")}").instance(1)`, 1],
+        ["xpath", `(//android.widget.ImageView[@resource-id="${id("avatar")}"])[2]`, 1],
+      ],
+      plain: [
+        ["-android uiautomator", `new UiSelector().className("android.view.View").instance(0)`, 1],
+        ["xpath", "/hierarchy/android.widget.FrameLayout/android.widget.LinearLayout/android.widget.FrameLayout/android.view.ViewGroup/android.view.View", 1],
+      ],
+      card2: [
+        ["id", id("recent_item"), 3],
+        ["-android uiautomator", `new UiSelector().resourceId("${id("recent_item")}").instance(1)`, 1],
+        ["xpath", `(//android.widget.FrameLayout[@resource-id="${id("recent_item")}"])[2]`, 1],
+      ],
+    },
+    uaios: {
+      send: [
+        ["accessibility id", "send", 1],
+        ["-ios predicate string", `name == "send"`, 1],
+        ["-ios class chain", "**/XCUIElementTypeButton[`name == \"send\"`]", 1],
+        ["xpath", `//XCUIElementTypeButton[@name="send"]`, 1],
+      ],
+      avatar2: [
+        ["accessibility id", "avatar", 3],
+        ["-ios predicate string", `name == "avatar"`, 3],
+        ["-ios class chain", "**/XCUIElementTypeImage[`name == \"avatar\"`][2]", 1],
+        ["xpath", `(//XCUIElementTypeImage[@name="avatar"])[2]`, 1],
+      ],
+      card2: [
+        ["accessibility id", "recent_item", 3],
+        ["-ios predicate string", `name == "recent_item"`, 3],
+        ["-ios class chain", "**/XCUIElementTypeCell[`name == \"recent_item\"`][2]", 1],
+        ["xpath", `(//XCUIElementTypeCell[@name="recent_item"])[2]`, 1],
+      ],
+    },
+    ios: {
+      send: [
+        ["accessibility id", "send", 1],
+        ["-ios predicate string", `name == "send"`, 1],
+        ["-ios class chain", "**/XCUIElementTypeButton[`name == \"send\"`]", 1],
+      ],
+      avatar2: [
+        ["accessibility id", "avatar", 3],
+        ["-ios class chain", "**/XCUIElementTypeCell[2]/**/XCUIElementTypeImage[`name == \"avatar\"`]", 1],
+      ],
+      card2: [
+        ["accessibility id", "recent_item", 3],
+        ["-ios class chain", "**/XCUIElementTypeCell[`name == \"recent_item\"`][2]", 1],
+      ],
+    },
+  };
+  const STRATS = {
+    android: ["Name", "id", "accessibility id", "UiSelector", "xpath"],
+    ios: ["Name", "accessibility id", "predicate", "class chain", "xpath"],
+  };
+
+  // which tree and locator set a pane shows
+  const src = (o) => (o.pane === "ua" ? (o.os === "ios" ? "uaios" : "ua") : o.os === "ios" ? "ios" : "uid");
+  const locSrc = (o) => (o.pane === "ua" ? (o.os === "ios" ? "uaios" : "ua") : o.os === "ios" ? "ios" : "android");
+
+  // ---------- pieces ----------
+  const row = (r, o) => {
+    const [depth, name, inline, open, tag] = r;
+    const cur = o.pick && tag === o.pick;
+    const hit = o.hits && /^card/.test(tag ?? "");
+    const caret = open === null
+      ? `<button type="button" class="ui-caret" aria-hidden="true" tabindex="-1" style="visibility:hidden">${icon("down")}</button>`
+      : `<button type="button" class="ui-caret" aria-label="${open ? "Collapse" : "Expand"}">${icon(open ? "down" : "right")}</button>`;
+    const attrs = inline ? inline.split(/ (?=\w+=)/).map((a) => { const [k, ...v] = a.split("="); return `<span class="ui-inline"> ${k}=<span class="j-str">${esc(v.join("="))}</span></span>`; }).join("") : "";
+    return `<div class="vrow ui-row${cur ? " cur" : ""}${hit ? " loc-hit" : ""}" style="height:24px;padding-left:${8 + depth * 14}px" aria-selected="${!!cur}">${caret}<span class="grow"><span class="ui-name">${esc(name)}</span>${attrs}</span></div>`;
+  };
+  const tree = (t, o) => `<div class="vlist" role="tree" aria-label="Views">${t.map((r) => row(r, o)).join("")}</div>`;
+
+  const bar = (o) => {
+    const strats = STRATS[o.os === "ios" ? "ios" : "android"];
+    const step = o.q == null ? `<span class="count">${o.count}</span>`
+      : `<span class="loc-step" role="group" aria-label="Matches">
+          <span class="loc-step-n" aria-live="polite">${o.nHits ? `${o.at} of ${o.nHits}` : o.invalid ? "" : "No match"}</span>
+          <button type="button" class="icon-btn" aria-label="Previous match"${o.nHits ? "" : " disabled"}>${icon("up")}</button>
+          <button type="button" class="icon-btn" aria-label="Next match"${o.nHits ? "" : " disabled"}>${icon("down")}</button>
+        </span>`;
+    const tools = o.pane === "insp"
+      ? `<button type="button" class="icon-btn" title="Pick on device: tap a view on the device to select it here" aria-label="Pick on device">${icon("pick")}</button>
+         <button type="button" class="icon-btn" aria-pressed="true" title="Highlight on device" aria-label="Highlight on device">${icon("scan")}</button>
+         <button type="button" class="icon-btn" title="Reload the tree" aria-label="Reload the tree">${icon("refresh")}</button>`
+      : o.pane === "ua"
+      ? `<button type="button" class="icon-btn" title="Copy the screen's XML source" aria-label="Copy XML source"${o.disabled ? " disabled" : ""}>${icon("copy")}</button>
+         <button type="button" class="icon-btn" title="Read the screen again" aria-label="Read the screen again"${o.disabled ? " disabled" : ""}>${icon("refresh")}</button>${o.os === "ios" && o.wdaHere ? `
+         <button type="button" class="icon-btn" title="Stop WebDriverAgent: quokka started it; it also stops when quokka quits or the iPhone is unplugged" aria-label="Stop WebDriverAgent">${icon("square")}</button>` : ""}`
+      : "";
+    const placeholder = o.pane === "ua" ? "Find a view by class, text or id" : "Find a view by name";
+    return `<div class="pane-bar">
+      <select class="field loc-by" aria-label="Find by"${o.disabled ? " disabled" : ""}>${strats.map((s) => `<option${s === (o.by ?? "Name") ? " selected" : ""}>${s === "Name" && o.pane === "ua" ? "Text" : s}</option>`).join("")}</select>
+      <label class="search loc-search">${icon("search")}<input class="field" aria-label="Locator" placeholder="${placeholder}" spellcheck="false" value="${esc(o.q ?? "")}"${o.invalid ? ' aria-invalid="true" aria-describedby="loc-err"' : ""}${o.disabled ? " disabled" : ""}></label>
+      ${o.q != null ? step : ""}${tools}${o.q != null ? "" : step}
+    </div>${o.invalid ? `<div class="loc-err" id="loc-err" role="alert">${icon("alert")}<span class="ui-err">xpath: expected ] to close the predicate at character 15</span></div>` : ""}`;
+  };
+
+  const locs = (o) => {
+    const set = LOC[locSrc(o)][o.pick] ?? [];
+    if (!set.length) return `<h4>Locators</h4><p class="loc-none">No id, accessibility id or text to find this view by. Ask for an id on it.</p>`;
+    const note = o.pane === "ua" ? ""
+      : `<p class="loc-note">Built from the app's own view tree. Appium reads the accessibility tree, so a Compose or React Native view may not match. Check it in UI Automator.</p>`;
+    const repeat = set[0][2] > 1 && !o.counting ? `<p class="loc-note">This id repeats in the list, so the other locators pick the second one by position. They break if the list order changes.</p>` : "";
+    return `<h4>Locators</h4><div class="loc-list">${set.map(([by, sel, n], i) => {
+      const done = o.copied && i === 0;
+      return `<div class="loc-row"><span class="j-key">${by}</span><code class="loc-sel">${esc(sel)}</code>
+        <span class="loc-n${n > 1 && !o.counting ? " is-many" : ""}">${o.counting ? "counting" : n === 1 ? "unique" : `${n} matches`}</span>
+        <button type="button" class="icon-btn loc-copy${done ? " is-done" : ""}" aria-label="${done ? "Copied" : `Copy ${by} locator`}" title="${done ? "Copied" : "Copy"}">${icon(done ? "check" : "copy")}</button></div>`;
+    }).join("")}</div>${repeat}${note}`;
+  };
+
+  // what each pickable view reports, per source
+  const V = {
+    send: { ua: "android.widget.Button", rid: "send", text: "Send now", ub: "[72,1836][1008,1980]", fb: "x 24, y 612, 312 × 48", frame: "{24, 612}, {312, 48}", click: true },
+    plain: { ua: "android.view.View", rid: "", text: "", ub: "[0,168][1080,170]", fb: "x 0, y 56, 360 × 1", frame: "{0, 56}, {360, 1}", click: false },
+    avatar2: { ua: "android.widget.ImageView", rid: "avatar", text: "", ub: "[96,1236][240,1380]", fb: "x 32, y 412, 48 × 48", frame: "{32, 412}, {48, 48}", click: false },
+    card2: { ua: "android.widget.FrameLayout", rid: "recent_item", text: "", ub: "[48,1212][1032,1404]", fb: "x 16, y 404, 328 × 64", frame: "{16, 404}, {328, 64}", click: true },
+  };
+  const attr = (k, v, t = "text") => `<div class="ui-attr"><span class="j-key">${k}</span><span class="ui-val t-${t}">${esc(v)}</span></div>`;
+  const IOSV = {
+    send: { type: "XCUIElementTypeButton", name: "send", label: "Send now", value: "", x: 24, y: 612, w: 342, h: 48 },
+    avatar2: { type: "XCUIElementTypeImage", name: "avatar", label: "", value: "", x: 32, y: 412, w: 48, h: 48 },
+    card2: { type: "XCUIElementTypeCell", name: "recent_item", label: "", value: "", x: 16, y: 404, w: 358, h: 64 },
+    plain: { type: "XCUIElementTypeOther", name: "", label: "", value: "", x: 0, y: 96, w: 390, h: 1 },
+  };
+  const iosAttrs = (o) => {
+    const v = IOSV[o.pick];
+    return { type: v.type, name: v.name, label: v.label, value: v.value, enabled: true, visible: true, accessible: !!v.name, x: v.x, y: v.y, width: v.w, height: v.h, index: 0 };
+  };
+  const attrsFor = (o) => {
+    const v = V[o.pick];
+    if (o.pane === "ua" && o.os === "ios")
+      return `<h4>Attributes</h4>${Object.entries(iosAttrs(o)).map(([k, x]) => attr(k, String(x), typeof x === "boolean" ? "boolean" : typeof x === "number" ? "number" : "text")).join("")}`;
+    if (o.pane === "ua") return `<h4>Attributes</h4>
+      ${attr("class", v.ua)}
+      ${attr("package", PKG)}
+      ${attr("resource-id", v.rid ? id(v.rid) : "")}
+      ${attr("text", v.text)}
+      ${attr("content-desc", "")}
+      ${attr("bounds", v.ub)}
+      ${attr("clickable", String(v.click), "boolean")}
+      ${attr("enabled", "true", "boolean")}
+      ${attr("focusable", String(v.click), "boolean")}
+      ${attr("scrollable", "false", "boolean")}`;
+    if (o.os === "ios") return `<h4>Accessibility</h4>
+      ${attr("accessibilityIdentifier", v.rid)}
+      ${attr("accessibilityLabel", v.text)}
+      <h4>Frame</h4>${attr("frame", v.frame)}`;
+    return `<h4>Bounds</h4>${attr("bounds", v.fb)}
+      <h4>View</h4>
+      ${attr("id", v.rid)}
+      ${attr("visibility", "VISIBLE")}
+      ${attr("alpha", "1.0", "number")}
+      ${v.text ? `<h4>TextView</h4>${attr("text", v.text)}` : ""}
+      <h4>Accessibility</h4>
+      ${attr("contentDescription", "null", "boolean")}`;
+  };
+
+  // the same attributes as one JSON object: what "Copy as JSON" puts on the clipboard
+  const attrsJson = (o) => {
+    const v = V[o.pick];
+    const j = o.pane === "ua" && o.os === "ios" ? iosAttrs(o) : o.pane === "ua"
+      ? { class: v.ua, package: PKG, "resource-id": id(v.rid), text: v.text, "content-desc": "", bounds: v.ub, clickable: v.click, enabled: true, focusable: v.click, scrollable: false }
+      : o.os === "ios" ? { accessibilityIdentifier: v.rid, accessibilityLabel: v.text, frame: v.frame }
+      : { bounds: v.fb, View: { id: v.rid, visibility: "VISIBLE", alpha: 1.0 }, ...(v.text ? { TextView: { text: v.text } } : {}), Accessibility: { contentDescription: null } };
+    return JSON.stringify(j, null, 2);
+  };
+  const jsonCode = (txt) => esc(txt)
+    .replace(/(&quot;[^&]*?&quot;)(\s*:)/g, '<span class="j-key">$1</span>$2')
+    .replace(/: (&quot;.*?&quot;)/g, ': <span class="j-str">$1</span>')
+    .replace(/: (-?\d[\d.]*)/g, ': <span class="j-num">$1</span>')
+    .replace(/: (true|false|null)/g, ': <span class="j-bool">$1</span>');
+
+  const side = (o) => {
+    if (!o.pick) return `<div class="empty"><p>${o.pane === "insp" ? "Pick a view in the tree, or tap one on the device." : "Pick a view in the tree or on the screenshot."}</p></div>`;
+    const t = TREES[src(o)].find((r) => r[4] === o.pick);
+    const done = o.jsonCopied;
+    const v0 = V[o.pick];
+    const pill = o.pane === "insp" && o.os !== "ios" && v0.rid ? `<span class="pill ins-head-id">id/${v0.rid}</span>` : "";
+    const head = `<div class="detail-head"><span class="title">${esc(t[1].split(".").pop())}</span>${pill}
+      <div class="seg loc-view" role="group" aria-label="Show attributes as"><button type="button" aria-pressed="${!o.json}">Table</button><button type="button" aria-pressed="${!!o.json}">JSON</button></div>
+      <button type="button" class="icon-btn loc-copy${done ? " is-done" : ""}" title="${done ? "Copied" : "Copy attributes as JSON"}" aria-label="${done ? "Copied" : "Copy attributes as JSON"}">${icon(done ? "check" : "copy")}</button></div>`;
+    const body = o.json ? `<h4>Attributes</h4><pre class="loc-json selectable">${jsonCode(attrsJson(o))}</pre>` : attrsFor(o);
+    return `${head}<div class="detail-body">${locs(o)}${body}</div>`;
+  };
+
+  // the picked view's outline, and the search's matches, on the screenshot (positions are for the stand-in image)
+  const BOX = {
+    send: "left:6.7%;top:76.5%;width:86.6%;height:6%",
+    avatar2: "left:8.9%;top:51.5%;width:13.3%;height:6%",
+    card2: "left:4.4%;top:51%;width:91.2%;height:8.8%",
+    plain: "left:0;top:7%;width:100%;height:0.2%",
+  };
+  const CARDS = ["left:4.4%;top:42%;width:91.2%;height:8.8%", "left:4.4%;top:51%;width:91.2%;height:8.8%", "left:4.4%;top:60%;width:91.2%;height:8.8%"];
+  const shot = (o) => {
+    if (o.blocked) return `<div class="ui-shot"><div class="ui-shot-body"><div class="empty ua-blocked">${icon("camera")}${o.noshot
+      ? `<strong>No screenshot</strong><p>${o.os === "ios" ? "WebDriverAgent sent no screenshot" : "screencap did not answer"}. The tree and locators still work; pick views in the tree.</p>`
+      : `<strong>This screen blocks screenshots</strong><p>The app sets FLAG_SECURE here. The tree and locators still work; pick views in the tree.</p>`}</div></div></div>`;
+    const hits = o.hits ? CARDS.map((b, i) => `<div class="ui-box ui-box--hover" style="${b}"${i === 1 ? ' hidden' : ""}></div>`).join("") : "";
+    const pick = o.pick ? `<div class="ui-box" style="${BOX[o.pick]}"></div>` : "";
+    return `<div class="ui-shot"><div class="ui-shot-body"><div class="ui-frame"><img src="assets/shot-standin.jpg" alt="Screenshot of the app's screen" width="540" height="1200" draggable="false">${hits}${pick}</div></div></div>`;
+  };
+
+  const stateBox = (inner) => `<div class="state"><div class="empty">${inner}</div></div>`;
+  const handle = `<div class="split-handle" role="separator" aria-orientation="vertical"></div>`;
+
+  // ---------- the panes ----------
+  function pane(o) {
+    const t = TREES[src(o)];
+    const left = `<div class="pane">${bar(o)}${tree(t, o)}</div>`;
+    const right = `<section class="detail ui-attrs" aria-label="Attributes">${side(o)}</section>`;
+    if (o.pane === "insp") return `${bar(o)}<div class="split ins-split" style="grid-template-columns:minmax(0,0.6fr) 1px minmax(0,0.4fr)"><div class="ins-tree">${tree(t, o)}</div>${handle}${right}</div>`;
+    return `<div class="split ui-split" style="grid-template-columns:minmax(0,0.36fr) 1px minmax(0,0.26fr) 1px minmax(0,0.38fr)">${left}${handle}${shot(o)}${handle}${right}</div>`;
+  }
+
+  const TITLES = { uid: "UI Debugger", insp: "Layout Inspector", ua: "UI Automator" };
+  function work(o, body) {
+    const where = o.pane === "ua"
+      ? `<span class="wh-where"><span class="muted">${o.os === "ios" ? "Test iPhone · 00008110-001A2B3C4D5E801E" : "Pixel 8 API 35 · emulator-5554"}</span></span>`
+      : `<span class="wh-where"><strong>Sample</strong><span class="muted"> ${PKG}</span><span class="muted"> on ${o.os === "ios" ? "iPhone 16" : "Pixel 8 API 35"}</span></span>`;
+    return `<main class="work" style="height:100%"><header class="work-head"><h1>${TITLES[o.pane]}</h1>${where}</header>
+      <div class="pane" style="display:flex;flex-direction:column;min-height:0;flex:1">${body}</div></main>`;
+  }
+
+  // the device page: under Logs on Android; an iPhone plugged in over USB is listed now even before an app connects
+  const sidebarIos = `<aside class="sidebar" aria-label="Devices">
+    <div class="side-head"><h2>Devices</h2><span class="muted">1</span></div>
+    <div class="row dev-row"><button type="button" class="row-main">${icon("down").replace('class="ico"', 'class="ico caret"')}<span class="name">Test iPhone</span><span class="dev-kind">Device</span></button></div>
+    <div class="row" style="--indent: 12px" aria-current="page"><button type="button" class="row-main">${icon("layers")}<span class="name">UI Automator</span></button></div>
+    <div class="row" style="--indent: 12px"><button type="button" class="row-main">${icon("bug")}<span class="name">Crashes</span></button></div>
+    <div class="row app-row" style="--indent: 12px"><button type="button" class="row-main">${icon("right").replace('class="ico"', 'class="ico caret"')}<span class="app-badge" aria-hidden="true">S</span><span class="name">Sample</span></button></div>
+  </aside>`;
+  const sidebar = `<aside class="sidebar" aria-label="Devices">
+    <div class="side-head"><h2>Devices</h2><span class="muted">1</span></div>
+    <div class="row dev-row"><button type="button" class="row-main">${icon("down").replace('class="ico"', 'class="ico caret"')}<span class="name">Pixel 8 API 35</span><span class="dev-kind">Emulator</span></button></div>
+    <div class="row" style="--indent: 12px"><button type="button" class="row-main">${icon("scroll")}<span class="name">Logs</span></button></div>
+    <div class="row" style="--indent: 12px" aria-current="page"><button type="button" class="row-main">${icon("layers")}<span class="name">UI Automator</span></button></div>
+    <div class="row" style="--indent: 12px"><button type="button" class="row-main">${icon("bug")}<span class="name">Crashes</span></button></div>
+    <div class="row app-row" style="--indent: 12px"><button type="button" class="row-main">${icon("right").replace('class="ico"', 'class="ico caret"')}<span class="app-badge" aria-hidden="true">S</span><span class="name">Sample</span></button></div>
+  </aside>`;
+
+  const S = {
+    none: { hint: "No view picked: the side column says how to pick one.", o: { pick: null } },
+    picked: { hint: "Locators come first in the side column, each with how many views it matches on this screen. Unique is what a test wants.", o: { pick: "send" } },
+    repeat: { hint: "The id is on every list item, so it matches 3. The other strategies add a position to reach one, and say that they do.", o: { pick: "avatar2" } },
+    json: { hint: "The Table/JSON switch shows the same attributes as one JSON object, like Appium's Copy Attributes. The choice is remembered.", o: { pick: "send", json: true } },
+    jsoncopied: { hint: "The copy button in the head puts the attributes on the clipboard as JSON, in either view.", o: { pick: "send", json: true, jsonCopied: true } },
+    copied: { hint: "Copy puts the selector alone on the clipboard; the button shows a check for 1.5 s.", o: { pick: "send", copied: true } },
+    match: { hint: "Search by any strategy, counted like Appium would: matches stay tinted, the current one is picked, the arrows (or Enter, Shift+Enter) step through them.", o: { pick: "card2", hits: true, by: "id", q: id("recent_item"), nHits: 3, at: 2 } },
+    nomatch: { hint: "A valid locator that finds nothing: the tree stays as it was, the arrows switch off.", o: { pick: null, by: "xpath", q: '//*[@text="Pay"]', nHits: 0 } },
+    invalid: { hint: "An xpath that does not parse: the field and a strip under it say where.", o: { pick: null, by: "xpath", q: '//*[@text="Pay"', nHits: 0, invalid: true } },
+    nolocator: { hint: "A view with no id, accessibility id or text: UI Automator still gives a class and position; the Flipper panes say there is nothing stable.", o: { pick: "plain" } },
+    counting: { hint: "The Layout Inspector fetches views as they open, so it first fetches every view; counts read “counting” until then.", o: { pick: "send", counting: true } },
+    reading: { ua: true, hint: "Opening the page reads the screen: uiautomator dump and screencap through adb on Android, WebDriverAgent on an iPhone. No SDK in the app.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<span class="spinner"></span><strong>Reading the screen</strong><p>${os === "ios" ? "WebDriverAgent's page source, then a screenshot. A few seconds on a busy screen." : "uiautomator dump, then a screenshot. A second or two."}</p>`) },
+    failed: { ua: true, hint: "The reader gave up; the message is its own.", body: (os) => bar({ pane: "ua", os, count: "" }) + stateBox(os === "ios"
+      ? `<strong>Could not read the screen</strong><p class="ui-err">WebDriverAgent did not answer /source?format=xml in 60 s</p><p>Unlock the iPhone and keep the app in front, then try again.</p><button type="button" class="btn">Try again</button>`
+      : `<strong>Could not read the screen</strong><p class="ui-err">ERROR: could not get idle state.</p><p>Something on screen keeps animating. Pause it, or turn animations off in Developer options, then try again.</p><button type="button" class="btn">Try again</button>`) },
+    wdaoff: { ua: true, hint: "An iPhone is read through WebDriverAgent, the runner Appium puts on it. Not running: quokka offers to start the build Appium left on this Mac.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<strong>WebDriverAgent is not running</strong><p>UI Automator reads an iPhone through WebDriverAgent, the runner Appium uses. quokka can start the build Appium left on this Mac.</p><button type="button" class="btn">Start WebDriverAgent</button>`) },
+    wdastarting: { ua: true, hint: "xcodebuild test-without-building launches the runner; quokka waits until it answers, up to 90 s.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<span class="spinner"></span><strong>Starting WebDriverAgent</strong><p>xcodebuild is launching it on the iPhone. Keep the iPhone unlocked. Up to a minute.</p>`) },
+    wdafailed: { ua: true, hint: "xcodebuild stopped: its last error line, and what usually fixes it.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<strong>WebDriverAgent did not start</strong><p class="ui-err">xcodebuild: Testing failed: The developer of WebDriverAgentRunner-Runner is not trusted on this iPhone</p><p>On the iPhone, trust the developer in Settings, General, VPN &amp; Device Management. Then try again.</p><button type="button" class="btn">Try again</button>`) },
+    wdanobuild: { ua: true, hint: "No WebDriverAgentRunner .xctestrun in Xcode's DerivedData: Appium has not built it on this Mac yet.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<strong>No WebDriverAgent build on this Mac</strong><p>Run one Appium session on this iPhone first. It builds and signs WebDriverAgent, and quokka starts that build from then on.</p><button type="button" class="btn">Check again</button>`) },
+    refreshing: { ua: true, hint: "Refresh reads the screen again; the last reading stays until the new one lands.", o: { pick: "send", reading: true } },
+    blocked: { ua: true, hint: "FLAG_SECURE turns the screenshot black, so the page says so and keeps the tree.", o: { pick: "send", blocked: true } },
+    noshot: { ua: true, hint: "screencap failed but the dump worked: the tree and locators stay.", o: { pick: "send", blocked: true, noshot: true } },
+  };
+
+  const press = (group, b) => group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    const p = $("pv-pane").value;
+    const isUa = p === "ua";
+    // states that belong to one pane or one OS switch off elsewhere
+    const os = $("pv-os").querySelector('[aria-pressed="true"]').dataset.os;
+    [...$("pv-state").options].forEach((op) => (op.disabled = ("ua" in op.dataset && !isUa) || ("insp" in op.dataset && p !== "insp") || ("ios" in op.dataset && os !== "ios") || ("android" in op.dataset && os !== "android")));
+    if ($("pv-state").selectedOptions[0].disabled) $("pv-state").value = "picked";
+    const s = S[$("pv-state").value];
+    let body;
+    if (s.body) body = s.body(os);
+    else {
+      const o = { pane: p, os, wdaHere: isUa && os === "ios", count: isUa ? (s.o.reading ? "" : "Read at 14:02:11") : `${TREES[os === "ios" ? "ios" : "uid"].length} views`, ...s.o };
+      if (o.counting) o.count = `<span class="ua-when"><span class="spinner" aria-hidden="true"></span>Fetching every view</span>`;
+      if (o.reading) o.count = `<span class="ua-when"><span class="spinner" aria-hidden="true"></span>Reading the screen</span>`;
+      if (os === "ios" && o.by) {
+        if (isUa) o.q = o.by === "xpath" ? o.q.replace("@text", "@label") : "recent_item";
+        else { o.by = o.by === "xpath" ? "predicate" : "accessibility id"; o.q = o.by === "predicate" ? (o.invalid ? 'label == "Pay' : 'label == "Pay"') : "recent_item"; }
+        if (isUa && o.by === "id") o.by = "accessibility id";
+      }
+      body = pane(o);
+    }
+    const w = work({ pane: p, os }, body);
+    $("stage").innerHTML = isUa ? `<div class="ua-pv-shell">${os === "ios" ? sidebarIos : sidebar}${w}</div>` : w;
+    $("pv-hint").textContent = s.hint;
+    location.hash = `${p}/${$("pv-state").value}/${os}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-pane").addEventListener("change", draw);
+  $("pv-state").addEventListener("change", draw);
+  $("pv-os").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; press($("pv-os"), b); draw(); });
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  // deep link: locators.html#uid/match/android/dark
+  const [hp, hs, ho, ht] = location.hash.slice(1).split("/");
+  if (TITLES[hp]) $("pv-pane").value = hp;
+  if (S[hs]) $("pv-state").value = hs;
+  if (ho === "ios") press($("pv-os"), $("pv-os").querySelector('[data-os="ios"]'));
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

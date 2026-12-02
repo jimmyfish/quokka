@@ -51,6 +51,11 @@ const CHANNELS: [(u16, Role); 4] = [(9078, Role::Secure), (9079, Role::Insecure)
 /// USB-attached iPhones, by usbmuxd device id: their UDID.
 static ATTACHED: Mutex<Option<HashMap<u64, String>>> = Mutex::new(None);
 
+/// The usbmuxd device id of a USB-attached iPhone, by UDID.
+pub(crate) fn device_id(udid: &str) -> Option<u64> {
+    ATTACHED.lock().ok()?.as_ref()?.iter().find(|(_, u)| u.as_str() == udid).map(|(id, _)| *id)
+}
+
 fn attached_udids() -> Vec<String> {
     let mut v: Vec<String> = ATTACHED.lock().ok().and_then(|m| m.as_ref().map(|m| m.values().cloned().collect())).unwrap_or_default();
     v.sort();
@@ -100,7 +105,7 @@ fn result_code(d: &Dictionary) -> Option<u64> {
 }
 
 /// A raw byte stream to `port` on the device: usbmuxd's `Connect`, after which the socket is the tunnel.
-async fn connect(device_id: u64, port: u16) -> Result<UnixStream, String> {
+pub(crate) async fn connect(device_id: u64, port: u16) -> Result<UnixStream, String> {
     let mut s = UnixStream::connect(USBMUXD).await.map_err(|e| format!("usbmuxd: {e}"))?;
     let mut msg = request("Connect");
     msg.insert("DeviceID".into(), Value::Integer(device_id.into()));
@@ -167,6 +172,26 @@ async fn listen(core: &CoreRef) -> Result<(), String> {
                     m.get_or_insert_with(HashMap::new).insert(id, udid.clone());
                 }
                 core.record("info", "", &udid, "iOS", "iPhone connected over USB");
+                // a device of its own, so pages that need no app (UI Automator) are there before any app connects
+                core.upsert_device(crate::core::DeviceInfo {
+                    serial: udid.clone(),
+                    title: "iPhone".into(),
+                    os: "iOS".into(),
+                    kind: "physical".into(),
+                    state: "connected".into(),
+                    detail: "Connected over USB".into(),
+                });
+                {
+                    let (core, udid) = (core.clone(), udid.clone());
+                    tauri::async_runtime::spawn(async move {
+                        if let Some(name) = device_name(&udid).await {
+                            if let Some(mut d) = core.device(&udid) {
+                                d.title = name;
+                                core.upsert_device(d);
+                            }
+                        }
+                    });
+                }
                 let handles = CHANNELS.iter().map(|&(port, role)| tauri::async_runtime::spawn(tunnel(core.clone(), id, udid.clone(), port, role))).collect();
                 tunnels.insert(id, handles);
             }
@@ -177,6 +202,17 @@ async fn listen(core: &CoreRef) -> Result<(), String> {
                 let udid = ATTACHED.lock().ok().and_then(|mut m| m.as_mut().and_then(|m| m.remove(&id)));
                 if let Some(udid) = udid {
                     core.record("info", "", &udid, "iOS", "iPhone disconnected");
+                    crate::wda::stop(&udid);
+                    // apps still listed on it keep a stand-in device until they go too
+                    if core.clients().iter().any(|c| c.device_id == udid) {
+                        if let Some(mut d) = core.device(&udid) {
+                            d.kind = "dummy".into();
+                            d.detail = "Known through a connected app".into();
+                            core.upsert_device(d);
+                        }
+                    } else {
+                        core.remove_device(&udid);
+                    }
                 }
             }
             _ => {}
@@ -310,6 +346,17 @@ fn container_path(dest: &str) -> Result<String, String> {
         return Err(format!("Disallowed destination: {dest}"));
     }
     Ok(rel.to_string())
+}
+
+/// The name the owner gave the iPhone ("Jimmy's iPhone"), from `devicectl list devices`; None without Xcode 15.
+async fn device_name(udid: &str) -> Option<String> {
+    let out = std::env::temp_dir().join(format!("quokka-devices-{}.json", std::process::id()));
+    let out_s = out.to_string_lossy().to_string();
+    devicectl(&["list", "devices", "--json-output", &out_s]).await.ok()?;
+    let text = std::fs::read_to_string(&out).ok();
+    let _ = std::fs::remove_file(&out);
+    let v: serde_json::Value = serde_json::from_str(&text?).ok()?;
+    v["result"]["devices"].as_array()?.iter().find(|d| d["hardwareProperties"]["udid"].as_str() == Some(udid)).and_then(|d| d["deviceProperties"]["name"].as_str()).map(str::to_string)
 }
 
 async fn devicectl(args: &[&str]) -> Result<(), String> {

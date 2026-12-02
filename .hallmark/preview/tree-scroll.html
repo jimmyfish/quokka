@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of quokka's view tree rows shown whole, with the tree column scrolling sideways instead of cutting rows with an ellipsis, in the UI Debugger, Layout Inspector and UI Automator.">
+<title>quokka · tree scroll preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="tree-scroll.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="narrow" selected>Narrow column, scrolls sideways</option>
+      <option value="right">Narrow column, scrolled right</option>
+      <option value="wide">Wide column, no sideways scroll</option>
+      <option value="hits">Search hits, one picked</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+  <div class="pv-stage">
+    <div class="tv-stage" id="stage">
+      <noscript><div class="state"><div class="empty"><p>The preview draws the tree with a script. Turn scripting on to see it.</p></div></div></noscript>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  // [depth, class, inline attrs, open (true | false | null = leaf), tag]
+  const T = [
+    [0, "android.widget.FrameLayout", [], true],
+    [1, "android.widget.LinearLayout", [], true],
+    [2, "android.widget.FrameLayout", [["id", "content"]], true],
+    [3, "androidx.compose.ui.platform.ComposeView", [], true],
+    [4, "android.view.View", [], true],
+    [5, "android.view.View", [["desc", '"textField_amount"']], true],
+    [6, "android.widget.EditText", [["text", '"250.00"']], true],
+    [7, "android.view.View", [], null],
+    [6, "android.widget.TextView", [["text", '"Amount to send, before fees"']], null],
+    [6, "android.widget.Button", [["desc", '"button_clear_amount"']], null, "hit"],
+    [5, "android.view.View", [], null],
+    [5, "android.widget.TextView", [["text", '"Recent recipients"']], null],
+    [5, "android.view.View", [], true],
+    [6, "android.view.View", [["desc", '"checkbox_save_recipient"']], null, "hit"],
+    [6, "android.widget.TextView", [["text", '"Save this recipient for next time"']], null],
+    [6, "android.widget.CheckBox", [], null],
+    [5, "android.view.View", [], true],
+    [6, "android.view.View", [["desc", '"tap_to_send_button"']], null, "hit pick"],
+    [6, "android.widget.TextView", [["text", '"Send now"']], null],
+  ];
+  const ROW = 24;
+  // the widest row, measured the way the app will: indent + caret + text, in the row's own font
+  const measure = () => {
+    const probe = document.createElement("span");
+    probe.className = "vrow";
+    probe.style.cssText = "position:absolute;visibility:hidden;padding:0";
+    probe.textContent = "x".repeat(100);
+    document.body.appendChild(probe);
+    const ch = probe.getBoundingClientRect().width / 100;
+    probe.remove();
+    return Math.ceil(Math.max(...T.map(([d, c, a]) => 8 + d * 14 + 18 + 8 + 12 + ch * (c.length + a.slice(0, 2).reduce((n, [k, v]) => n + 1 + k.length + 1 + v.length, 0)))));
+  };
+  const row = ([d, c, a, open, tag = ""], o) => {
+    const cur = o.pick && tag.includes("pick");
+    const hit = o.hits && tag.includes("hit");
+    const caret = open === null
+      ? `<button type="button" class="ui-caret" aria-hidden="true" tabindex="-1" style="visibility:hidden">${icon("down")}</button>`
+      : `<button type="button" class="ui-caret" aria-label="${open ? "Collapse" : "Expand"}">${icon(open ? "down" : "right")}</button>`;
+    return `<div class="vrow ui-row${cur ? " cur" : ""}${hit ? " loc-hit" : ""}" style="height:${ROW}px;padding-left:${8 + d * 14}px" aria-selected="${!!cur}">${caret}<span class="grow"><span class="ui-name">${esc(c)}</span>${a.slice(0, 2).map(([k, v]) => `<span class="ui-inline"> ${k}=<span class="j-str">${esc(v)}</span></span>`).join("")}</span></div>`;
+  };
+  const S = {
+    narrow: { hint: "The column is narrower than the deepest rows: each row shows whole, and the list scrolls sideways (trackpad, Shift+wheel or the scroll bar). The tint and the rule run the full width.", w: 360, o: {} },
+    right: { hint: "Scrolled right: the ends of the long rows show; the carets and the start of each row scroll away with it.", w: 360, o: {}, scroll: true },
+    wide: { hint: "Wide enough for every row: no sideways scroll bar, the list looks as it does today minus the ellipses.", w: 900, o: {} },
+    hits: { hint: "A locator search: the matches tinted and the picked one in the selection colour, across the full scrolled width.", w: 360, o: { hits: true, pick: true } },
+  };
+  const press = (g, b) => g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  const draw = () => {
+    const s = S[$("pv-state").value];
+    $("stage").innerHTML = `<div class="tv-col" style="width:${s.w}px"><div class="vlist ui-tree" role="tree" aria-label="Views" id="vl">
+      <div class="vlist-wide" style="min-width:${measure()}px"><div class="vlist-inner" style="height:${T.length * ROW}px"><div class="vlist-rows">${T.map((r) => row(r, s.o)).join("")}</div></div></div></div></div>`;
+    $("vl").scrollLeft = s.scroll ? 9999 : 0;
+    $("pv-hint").textContent = s.hint;
+    location.hash = `${$("pv-state").value}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-theme").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    document.documentElement.dataset.theme = b.dataset.theme;
+    press($("pv-theme"), b);
+    draw();
+  });
+  const [hs, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

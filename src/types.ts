@@ -169,7 +169,7 @@ export interface ProfileSample {
 
 /** What the sidebar can select. */
 export type Selection =
-  | { kind: "device"; serial: string; plugin: "logs" | "crashes" }
+  | { kind: "device"; serial: string; plugin: "logs" | "crashes" | "automator" }
   | { kind: "client"; client: string; plugin: string }
   | { kind: "connections" }
   | null;

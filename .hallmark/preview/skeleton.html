@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of UI Automator's first read in quokka: a skeleton of the tree, the phone and the attributes with a slow shine, in place of a spinner.">
+<title>quokka · skeleton preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="skeleton.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+</svg>
+
+<div class="pv" id="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-state">State</label>
+    <select class="field" id="pv-state">
+      <option value="android" selected>Reading the screen, Android</option>
+      <option value="ios">Reading the screen, iPhone</option>
+      <option value="still">Reduced motion: no shine</option>
+    </select>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+  <div class="pv-stage" id="stage">
+    <noscript><div class="state"><div class="empty"><p>The preview draws the pane with a script. Turn scripting on to see it.</p></div></div></noscript>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
+  const b = (w, h) => `<span class="ua-skel-b" style="width:${w}${h ? `;height:${h}px` : ""}"></span>`;
+  // depth and name length of each bone row: a tree's usual shape, deep in the middle
+  const ROWS = [[0, 52], [1, 48], [2, 58], [3, 44], [4, 62], [5, 40], [5, 70], [6, 36], [6, 54], [5, 46], [4, 60], [5, 38], [5, 66], [4, 50], [3, 42], [4, 56], [4, 34], [2, 48], [3, 64], [3, 40]];
+  const tree = ROWS.map(([d, w], i) => `<div class="ua-skel-row" style="padding-left:${8 + d * 14}px">${i % 4 === 3 ? `<span class="ua-skel-caret" aria-hidden="true"></span>` : `<span class="ua-skel-b ua-skel-caret"></span>`}${b(`${w}%`)}</div>`).join("");
+  const phone = `<div class="ua-skel-phone">${b("40%", 12)}${b("100%", 44)}${b("70%", 10)}${b("100%", 56)}${b("100%", 56)}${b("100%", 56)}<span class="ua-skel-push"></span>${b("100%", 40)}</div>`;
+  const line = (w) => `<div class="ua-skel-line">${b("100%")}${b(w)}</div>`;
+  const side = `<div class="ua-skel-side">${b("45%", 14)}<span class="ua-skel-gap"></span>${b("30%")}${line("90%")}${line("75%")}${line("85%")}<span class="ua-skel-gap"></span>${b("34%")}${["60%", "80%", "40%", "70%", "30%", "55%", "35%", "45%"].map(line).join("")}</div>`;
+  const S = {
+    android: { hint: "First read of the screen: the page shows its own shape at once, and the bar says what is happening. A refresh keeps the last screen instead.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot" },
+    ios: { hint: "The same on an iPhone; WebDriverAgent takes a few seconds on a busy screen, so the words say so.", where: "Test iPhone · 00008110-001A2B3C4D5E801E", status: "Reading the screen through WebDriverAgent" },
+    still: { hint: "With Reduce motion on, the bones stay still: no shine.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot", still: true },
+  };
+  const press = (g, btn) => g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
+  const draw = () => {
+    const s = S[$("pv-state").value];
+    $("pv").classList.toggle("pv-still", !!s.still);
+    $("stage").innerHTML = `<main class="work" style="height:100%"><header class="work-head"><h1>UI Automator</h1><span class="wh-where"><span class="muted">${s.where}</span></span></header>
+      <div class="pane" style="display:flex;flex-direction:column;min-height:0;flex:1">
+        <div class="pane-bar">
+          <select class="field loc-by" aria-label="Find by" disabled><option>Text</option></select>
+          <label class="search loc-search">${icon("search")}<input class="field" aria-label="Search" placeholder="Find a view by class, text or id" disabled></label>
+          <button type="button" class="icon-btn" aria-label="Copy XML source" disabled>${icon("copy")}</button>
+          <button type="button" class="icon-btn" aria-label="Read the screen again" disabled>${icon("refresh")}</button>
+          <span class="ua-skel-status" role="status">${s.status}</span>
+        </div>
+        <div class="split ui-split" style="grid-template-columns:minmax(0,0.36fr) 1px minmax(0,0.28fr) 1px minmax(0,0.36fr)" aria-busy="true" aria-label="Reading the screen">
+          <div class="pane ua-skel-tree" aria-hidden="true">${tree}</div>
+          <div class="split-handle" aria-hidden="true"></div>
+          <div class="ui-shot" aria-hidden="true"><div class="ui-shot-body">${phone}</div></div>
+          <div class="split-handle" aria-hidden="true"></div>
+          <div class="detail ui-attrs" aria-hidden="true">${side}</div>
+        </div>
+      </div></main>`;
+    $("pv-hint").textContent = s.hint;
+    location.hash = `${$("pv-state").value}/${document.documentElement.dataset.theme}`;
+  };
+  $("pv-state").addEventListener("change", draw);
+  $("pv-theme").addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    document.documentElement.dataset.theme = btn.dataset.theme;
+    press($("pv-theme"), btn);
+    draw();
+  });
+  const [hs, ht] = location.hash.slice(1).split("/");
+  if (S[hs]) $("pv-state").value = hs;
+  document.documentElement.dataset.theme = ht === "dark" ? "dark" : "light";
+  press($("pv-theme"), $("pv-theme").querySelector(`[data-theme="${document.documentElement.dataset.theme}"]`));
+  draw();
+})();
+</script>
+</body>
+</html>

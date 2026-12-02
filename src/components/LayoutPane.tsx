@@ -2,9 +2,12 @@ import "./LayoutPane.css";
 import { useMemo, useState } from "react";
 import { clientData, useVersion, type UidNode, type UidState } from "../lib/data";
 import type { ClientInfo } from "../types";
+import { uidLocTree } from "../lib/locators";
 import { OverlayBar } from "./OverlayBar";
+import { AttrsHeadTools, JsonBlock, LocError, LocatorList, SearchBy, StepControls, useAttrsView, useLocatorSearch } from "./Locators";
 import { VirtualList } from "./VirtualList";
-import { ChevronDown, ChevronRight, Search, SquareMousePointer, ico } from "./Icon";
+import { rowChars, treeMinWidth } from "./treeWidth";
+import { ChevronDown, ChevronRight, SquareMousePointer, ico } from "./Icon";
 
 type Id = string | number;
 const ROW = 24;
@@ -26,9 +29,9 @@ function absBounds(u: UidState, id: Id): { x: number; y: number; width: number; 
 }
 
 const MIN = 0.12;
-const loadCols = () => {
+const loadCols = (key: string) => {
   try {
-    const v = JSON.parse(localStorage.getItem("split:ui") ?? "null");
+    const v = JSON.parse(localStorage.getItem(key) ?? "null");
     if (Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === "number" && n >= MIN) && v[0] + v[1] <= 1 - MIN) return v as [number, number];
   } catch {
     /* private window or bad value */
@@ -40,8 +43,8 @@ const loadCols = () => {
  * Tree | snapshot | attributes, with a drag handle on each side of the snapshot. The tree and attribute columns keep
  * their share of the width (in this browser only); the snapshot gets what is left.
  */
-function useThreeCols() {
-  const [[l, r], setCols] = useState(loadCols);
+export function useThreeCols(key = "split:ui") {
+  const [[l, r], setCols] = useState(() => loadCols(key));
   const [on, setOn] = useState<0 | 1 | null>(null);
   const start = (side: 0 | 1) => (e: React.MouseEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -62,7 +65,7 @@ function useThreeCols() {
       document.body.classList.remove("col-resizing");
       setOn(null);
       try {
-        localStorage.setItem("split:ui", JSON.stringify(next));
+        localStorage.setItem(key, JSON.stringify(next));
       } catch {
         /* private window */
       }
@@ -126,6 +129,16 @@ function inspectableKind(v: unknown): string | undefined {
   return undefined;
 }
 
+/** An Inspectable as plain JSON, keyed by the metadata's names: what "Copy attributes as JSON" copies. */
+function plain(u: UidState, v: unknown): unknown {
+  const i = v as { type?: string; fields?: Record<string, unknown>; items?: unknown[]; value?: unknown };
+  const kind = inspectableKind(v);
+  if (kind === "object") return Object.fromEntries(Object.entries(i.fields ?? {}).map(([k, x]) => [u.metadata.get(Number(k))?.name ?? k, plain(u, x)]));
+  if (kind === "array") return (i.items ?? []).map((x) => plain(u, x));
+  if (i && typeof i === "object" && "value" in i && (typeof i.value !== "object" || i.value === null) && i.type !== "color") return i.value;
+  return show(v);
+}
+
 function Attr({ u, id, v, depth }: { u: UidState; id: string; v: unknown; depth: number }) {
   const [open, setOpen] = useState(depth < 1);
   const meta = u.metadata.get(Number(id));
@@ -164,7 +177,38 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
   const [collapsed, setCollapsed] = useState<Set<Id>>(new Set());
   const [picked, setPicked] = useState<Id | null>(null);
   const [hover, setHover] = useState<Id | null>(null);
-  const [q, setQ] = useState("");
+  const [json, setJson] = useAttrsView();
+  const os = client.os === "iOS" ? "ios" : "android";
+  // the tree as locators see it, rebuilt when the app sends a new frame
+  const locTree = useMemo(
+    () => uidLocTree(u, os, client.appId),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [u.frames, u.rootId, os, client.appId],
+  );
+  // locator keys are strings; the app's ids may be numbers
+  const idOf = useMemo(
+    () => new Map<string, Id>([...u.nodes.keys()].map((k) => [String(k), k])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [u.frames, u.rootId],
+  );
+  /** opens the path down to a view */
+  const reveal = (id: Id) => {
+    setCollapsed((c) => {
+      const open = new Set(c);
+      let p = u.nodes.get(id)?.parent;
+      while (p != null) {
+        open.delete(p);
+        p = u.nodes.get(p)?.parent;
+      }
+      return open;
+    });
+  };
+  const s = useLocatorSearch(locTree, (key) => {
+    const id = idOf.get(key) ?? key;
+    setPicked(id);
+    reveal(id);
+  });
+  const q = s.by === "name" ? s.q : "";
 
   // the tree, flattened to the rows on screen
   const rows = useMemo(() => {
@@ -218,14 +262,7 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
     visit(snapRoot.id, root.x - (snapRoot.bounds?.x ?? 0), root.y - (snapRoot.bounds?.y ?? 0));
     if (best != null) {
       setPicked(best);
-      // open the path to it
-      const open = new Set(collapsed);
-      let p = u.nodes.get(best)?.parent;
-      while (p != null) {
-        open.delete(p);
-        p = u.nodes.get(p)?.parent;
-      }
-      setCollapsed(open);
+      reveal(best);
     }
   };
 
@@ -242,27 +279,33 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
     );
 
   const pickedIdx = picked != null ? rows.findIndex((r) => r.id === picked) : -1;
+  const treeWidth = treeMinWidth(rows.map((r) => ({ depth: r.depth, chars: rowChars(r.n.name, Object.entries(r.n.inlineAttributes ?? {})) })));
+  const attrsJson = (n: UidNode) => ({
+    bounds: n.bounds,
+    ...Object.fromEntries(Object.entries(n.attributes ?? {}).map(([k, v]) => [u.metadata.get(Number(k))?.name ?? k, plain(u, v)])),
+  });
 
   return (
     <div className="split ui-split" style={cols.style}>
       <div className="pane">
         <div className="pane-bar">
-          <label className="search">
-            <Search {...ico} />
-            <input className="field" placeholder="Find a view by name" value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} />
-          </label>
-          <span className="count">{u.nodes.size} views</span>
+          <SearchBy s={s} os={os} nameLabel="Name" placeholder="Find a view by name" />
+          {s.active ? <StepControls s={s} /> : <span className="count">{u.nodes.size} views</span>}
         </div>
+        <LocError s={s} />
         <VirtualList
           count={rows.length}
           rowHeight={ROW}
+          reveal={pickedIdx}
+          className="ui-tree"
+          minWidth={treeWidth}
           render={(i) => {
             const { id, depth, n } = rows[i];
             const kids = n.children?.length ?? 0;
             return (
               <div
                 key={String(id)}
-                className={`vrow ui-row${i === pickedIdx ? " cur" : ""}`}
+                className={`vrow ui-row${i === pickedIdx ? " cur" : ""}${s.active && s.hitSet.has(String(id)) ? " loc-hit" : ""}`}
                 style={{ height: ROW, paddingLeft: 8 + depth * 14 }}
                 aria-selected={picked === id}
                 onClick={() => setPicked(id)}
@@ -308,7 +351,12 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
           {u.snapshot ? (
             <div className="ui-frame" onClick={pickAt}>
               <img src={`data:image/png;base64,${u.snapshot.data}`} alt="Screen snapshot" draggable={false} />
-              {hover != null && box(hover) && <div className="ui-box ui-box--hover" style={box(hover)!} />}
+              {s.active &&
+                [...s.hitSet].map((k) => {
+                  const b = k !== String(picked) ? box(idOf.get(k) ?? k) : null;
+                  return b && <div key={k} className="ui-box ui-box--hover" style={b} />;
+                })}
+              {hover != null && !s.active && box(hover) && <div className="ui-box ui-box--hover" style={box(hover)!} />}
               {picked != null && box(picked) && <div className="ui-box" style={box(picked)!} />}
             </div>
           ) : (
@@ -325,8 +373,10 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
           <>
             <div className="detail-head">
               <span className="title">{pickedNode.name}</span>
+              <AttrsHeadTools json={json} setJson={setJson} value={() => attrsJson(pickedNode)} />
             </div>
             <div className="detail-body">
+              <LocatorList tree={locTree} pick={String(pickedNode.id)} flipper />
               {pickedNode.qualifiedName && <p className="ui-qn selectable">{pickedNode.qualifiedName}</p>}
               {pickedNode.tags?.length ? (
                 <p className="ui-tags">
@@ -337,6 +387,13 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
                   ))}
                 </p>
               ) : null}
+              {json ? (
+                <>
+                  <h4>Attributes</h4>
+                  <JsonBlock value={attrsJson(pickedNode)} />
+                </>
+              ) : (
+                <>
               <h4>Bounds</h4>
               <div className="ui-attr">
                 <span className="ui-val">{show({ type: "bounds", value: pickedNode.bounds })}</span>
@@ -354,6 +411,8 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
                   </div>
                 );
               })}
+                </>
+              )}
             </div>
           </>
         ) : (

@@ -1,9 +1,4 @@
-/* LayoutPane.tsx: view tree, screen snapshot with the picked view outlined, and its attributes. */
-.ui-shot { display: flex; flex-direction: column; background: var(--color-paper-3); }
-.ui-shot-body { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: var(--space-md); }
-.ui-frame { position: relative; max-width: 100%; cursor: crosshair; box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow); }
-.ui-frame img { display: block; max-width: 100%; max-height: calc(100vh - 160px); width: auto; user-select: none; -webkit-user-select: none; }
-.ui-box { position: absolute; pointer-events: none; outline: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 14%, transparent); }
-.ui-box--hover { outline: 1px dashed var(--color-accent); background: color-mix(in srgb, var(--color-accent) 7%, transparent); }
+/* LayoutPane.tsx: view tree, screen snapshot with the picked view outlined, and its attributes. The snapshot frame
+ * (.ui-shot, .ui-frame, .ui-box) is shared with AutomatorPane and lives in styles.css. */
 .ui-qn { font: var(--text-sm) var(--font-mono); color: var(--color-muted); word-break: break-all; }
 .ui-tags { display: flex; flex-wrap: wrap; gap: var(--space-2xs); margin-top: var(--space-xs); }

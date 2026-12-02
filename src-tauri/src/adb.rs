@@ -173,6 +173,52 @@ pub async fn screenshot(adb: &Path, serial: &str) -> Result<Vec<u8>, String> {
     Ok(png)
 }
 
+/// Where `ui_dump` has uiautomator write the screen's hierarchy, with a number of its own per dump so two quokka
+/// windows never read or delete each other's file; removed before and after.
+fn ui_dump_path() -> String {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    format!("/data/local/tmp/quokka-ui-{}-{}.xml", std::process::id(), N.fetch_add(1, std::sync::atomic::Ordering::Relaxed))
+}
+
+/// One dump at a time per device: Android lets a single UiAutomation connect, and a second `uiautomator dump`
+/// started while one runs dies with `IllegalStateException: UiAutomationService … already registered!` (and leaves a
+/// FATAL EXCEPTION in logcat).
+fn dump_lock(serial: &str) -> std::sync::Arc<tokio::sync::Mutex<()>> {
+    static LOCKS: std::sync::OnceLock<std::sync::Mutex<std::collections::HashMap<String, std::sync::Arc<tokio::sync::Mutex<()>>>>> = std::sync::OnceLock::new();
+    let mut map = LOCKS.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    map.entry(serial.to_string()).or_default().clone()
+}
+
+/// The accessibility tree of whatever is on screen, as `uiautomator dump` writes it: the XML Appium's UiAutomator2
+/// driver reads too. Needs no SDK in the app. uiautomator prints its errors (`ERROR: could not get idle state.`) on
+/// stdout and still exits 0, so a reply without the XML is the error.
+pub async fn ui_dump(adb: &Path, serial: &str) -> Result<String, String> {
+    let lock = dump_lock(serial);
+    let _one = lock.lock().await;
+    let f = ui_dump_path();
+    let script = format!("rm -f {f}; uiautomator dump {f} 2>&1; cat {f} 2>/dev/null; rm -f {f}");
+    // the last dump's connection can take a moment to go away; anything else holding UiAutomation (an Appium
+    // session, Android Studio's inspector) keeps it, so give up after a few tries and say who to stop
+    for attempt in 0..3 {
+        if attempt > 0 {
+            tokio::time::sleep(Duration::from_millis(700)).await;
+        }
+        // adb hands exec-out's arguments to the device shell as one line, so the script goes as is
+        let out = run_raw(adb, &["-s", serial, "exec-out", &script], 30).await?;
+        let text = String::from_utf8_lossy(&out);
+        if let Some(at) = text.find("<?xml").or_else(|| text.find("<hierarchy")) {
+            return Ok(text[at..].trim_end().to_string());
+        }
+        let msg = text.lines().map(str::trim).find(|l| !l.is_empty() && !l.starts_with("UI hierchary dumped")).unwrap_or("");
+        // a crash on connect ("already registered") or no file at all: the connection was busy, try again
+        if text.contains("already registered") || msg.is_empty() {
+            continue;
+        }
+        return Err(msg.to_string());
+    }
+    Err("Another tool holds UI automation on this device (an Appium session or Android Studio's inspector). Stop it, then try again.".into())
+}
+
 #[derive(Debug)]
 pub enum RunAsError {
     /// run-as refused (not debuggable, not an app, no permission): `su` may still work on a rooted device

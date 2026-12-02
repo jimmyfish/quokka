@@ -7,6 +7,7 @@ mod core;
 mod ios;
 #[cfg(target_os = "macos")]
 mod iphone;
+mod wda;
 mod paths;
 mod profile;
 mod record;
@@ -153,6 +154,9 @@ pub fn run() {
             commands::client_call,
             commands::client_send,
             commands::screenshot,
+            commands::ui_dump,
+            commands::wda_start,
+            commands::wda_stop,
             record::start_recording,
             record::stop_recording,
             record::cancel_recording,
@@ -178,6 +182,12 @@ pub fn run() {
             profile::profile_sample,
             fonts::list_fonts,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running quokka");
+        .build(tauri::generate_context!())
+        .expect("error while running quokka")
+        .run(|_, e| {
+            // WebDriverAgent runners quokka started end with it
+            if let tauri::RunEvent::Exit = e {
+                wda::stop_all();
+            }
+        });
 }

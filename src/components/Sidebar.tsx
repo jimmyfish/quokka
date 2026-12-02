@@ -124,7 +124,7 @@ function DeviceRows({ d, apps }: { d: DeviceInfo; apps: ClientInfo[] }) {
   const st = useStore.getState();
   const ok = d.state === "device" || d.state === "connected";
   const devicePlugins = d.kind !== "dummy";
-  const cur = (p: "logs" | "crashes") => (sel?.kind === "device" && sel.serial === d.serial && sel.plugin === p ? "page" : undefined);
+  const cur = (p: "logs" | "crashes" | "automator") => (sel?.kind === "device" && sel.serial === d.serial && sel.plugin === p ? "page" : undefined);
   return (
     <div className="dev">
       <div className="row dev-row">
@@ -147,6 +147,14 @@ function DeviceRows({ d, apps }: { d: DeviceInfo; apps: ClientInfo[] }) {
                   <span className="name">Logs</span>
                 </button>
               </div>
+              {d.os === "Android" && (
+                <div className="row" style={{ "--indent": "12px" } as React.CSSProperties} aria-current={cur("automator")}>
+                  <button type="button" className="row-main" onClick={() => st.select({ kind: "device", serial: d.serial, plugin: "automator" })}>
+                    <Layers {...ico} />
+                    <span className="name">UI Automator</span>
+                  </button>
+                </div>
+              )}
             </>
           )}
           <div className="row" style={{ "--indent": "12px" } as React.CSSProperties} aria-current={cur("crashes")}>

@@ -11,6 +11,7 @@ import { PrefsPane } from "./components/PrefsPane";
 import { DatabasesPane } from "./components/DatabasesPane";
 import { InspectorPane } from "./components/InspectorPane";
 import { LayoutPane } from "./components/LayoutPane";
+import { AutomatorPane } from "./components/AutomatorPane";
 import { ProfilerPane } from "./components/ProfilerPane";
 import { PluginConsole } from "./components/PluginConsole";
 import { ConnectionsPane } from "./components/ConnectionsPane";
@@ -138,7 +139,13 @@ function Work() {
     return (
       <>
         <WorkHead device={device} />
-        {sel.plugin === "logs" ? <LogsPane key={device.serial} serial={device.serial} /> : <CrashesPane key={device.serial} serial={device.serial} />}
+        {sel.plugin === "logs" ? (
+          <LogsPane key={device.serial} serial={device.serial} />
+        ) : sel.plugin === "automator" ? (
+          <AutomatorPane key={device.serial} serial={device.serial} />
+        ) : (
+          <CrashesPane key={device.serial} serial={device.serial} />
+        )}
       </>
     );
   }
