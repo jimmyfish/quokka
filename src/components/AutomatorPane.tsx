@@ -5,6 +5,7 @@ import { parseUiDump, type UaTree } from "../lib/locators";
 import { useStore } from "../store";
 import { useThreeCols } from "./LayoutPane";
 import { VirtualList } from "./VirtualList";
+import { SkelPhone, SkelSide, SkelTree } from "./ViewSkeleton";
 import { rowChars, treeMinWidth } from "./treeWidth";
 import { AttrsHeadTools, CopyButton, JsonBlock, LocError, LocatorList, SearchBy, StepControls, useAttrsView, useLocatorSearch } from "./Locators";
 import { Camera, ChevronDown, ChevronRight, Copy, RefreshCw, ico } from "./Icon";
@@ -85,6 +86,7 @@ export function AutomatorPane({ serial }: { serial: string }) {
   const [json, setJson] = useAttrsView();
   const cols = useThreeCols("split:ua");
   const tree = reading?.tree ?? null;
+  const ios = useStore((st) => st.devices.find((d) => d.serial === serial)?.os === "iOS");
 
   // one read at a time: a second call (React's double mount in dev, a quick re-open) joins the one on its way
   const inflight = useRef<Promise<Reading> | null>(null);
@@ -168,10 +170,7 @@ export function AutomatorPane({ serial }: { serial: string }) {
   };
 
   const count = busy ? (
-    <span className="ua-when">
-      <span className="spinner" aria-hidden="true" />
-      Reading the screen
-    </span>
+    <span role="status">{ios ? "Reading the screen through WebDriverAgent" : "Reading the screen: uiautomator dump, then a screenshot"}</span>
   ) : reading ? (
     `Read at ${time(reading.at)}`
   ) : (
@@ -181,9 +180,9 @@ export function AutomatorPane({ serial }: { serial: string }) {
   const bar = (
     <>
       <div className="pane-bar">
-        <SearchBy s={s} os="android" nameLabel="Text" placeholder="Find a view by class, text or id" disabled={!reading} />
-        {s.active && <StepControls s={s} />}
-        {reading ? (
+        <SearchBy s={s} os="android" nameLabel="Text" placeholder="Find a view by class, text or id" disabled={!reading || busy} />
+        {s.active && !busy && <StepControls s={s} />}
+        {reading && !busy ? (
           <CopyButton bare text={() => reading.xml} label="Copy the screen's XML source" />
         ) : (
           <button type="button" className="icon-btn" aria-label="Copy the screen's XML source" disabled>
@@ -193,11 +192,28 @@ export function AutomatorPane({ serial }: { serial: string }) {
         <button type="button" className="icon-btn" title="Read the screen again" aria-label="Read the screen again" disabled={busy} onClick={() => void read()}>
           <RefreshCw {...ico} />
         </button>
-        {!s.active && <span className="count">{count}</span>}
+        {(!s.active || busy) && <span className="count">{count}</span>}
       </div>
       <LocError s={s} />
     </>
   );
+
+  // every read, the first and each refresh: the page's own shape, and nothing to click until the screen is in
+  if (busy || (!reading && !error))
+    return (
+      <div className="pane">
+        {bar}
+        <div className="split ui-split" style={cols.style} aria-busy="true" aria-label="Reading the screen">
+          <SkelTree className="pane" />
+          <div className="split-handle" aria-hidden="true" />
+          <div className="ui-shot" aria-hidden="true">
+            <SkelPhone />
+          </div>
+          <div className="split-handle" aria-hidden="true" />
+          <SkelSide />
+        </div>
+      </div>
+    );
 
   if (!reading)
     return (
@@ -214,13 +230,7 @@ export function AutomatorPane({ serial }: { serial: string }) {
                   Try again
                 </button>
               </>
-            ) : (
-              <>
-                <span className="spinner" />
-                <strong>Reading the screen</strong>
-                <p>uiautomator dump, then a screenshot. A second or two.</p>
-              </>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

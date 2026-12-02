@@ -1,47 +1,49 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
- * nav: the project's work head and pane bar, kept · signature: while the screen is read, the page already has its shape: tree rows, a phone, locator and attribute lines, with one slow shine passing over them · states: reading (Android), reading (iPhone), reduced motion
+ * nav: the project's work head and pane bar, kept · signature: while the screen is read, the page already has its shape: tree rows, a phone, locator and attribute lines, with one slow shine passing over them · states: UI Automator reading (Android), reading (iPhone), refreshing (the same skeleton); UI Debugger waiting for the tree, still waiting, plugin error; reduced motion
  * axes: kept · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the bones guess the layout of a screen nobody has seen yet, so they stay generic: no fake text, no fake numbers */
-/* Port on approval: the .ua-skel rules go into src/components/AutomatorPane.css and replace the spinner box of the first read.
- * A later read keeps the last screen on show, as now. .pv-*, .tv-* are preview-only. */
+/* Port on approval (UI Automator ported 2026-12-02; the status line uses the bar's own .count, which looks the same as .skel-status).
+ * 2026-12-02, UI Debugger added: the rules move to src/styles.css as .skel-* (two components use them now), and the skeleton
+ * becomes a shared component (ViewSkeleton.tsx) that AutomatorPane and LayoutPane both draw. Ported 2026-12-02.
+ * A refresh shows the same skeleton (2026-12-02, asked for: nothing to click while the screen is read). .pv-*, .tv-* are preview-only. */
 
 /* one bone: a block in the panel's second neutral, with a shine sweeping across it */
-.ua-skel-b {
+.skel-b {
   position: relative; overflow: hidden; display: block; height: 10px; border-radius: 4px;
   background: var(--color-paper-2);
 }
-.ua-skel-b::after {
+.skel-b::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-ink) 7%, transparent), transparent);
   transform: translateX(-100%);
-  animation: ua-skel-shine 1.6s ease-in-out infinite;
+  animation: skel-shine 1.6s ease-in-out infinite;
 }
-@keyframes ua-skel-shine { to { transform: translateX(100%); } }
+@keyframes skel-shine { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .ua-skel-b::after { animation: none; opacity: 0; }
+  .skel-b::after { animation: none; opacity: 0; }
 }
 
 /* the tree: rows at the tree's own height and indents, a caret slot then a name */
-.ua-skel-tree { display: flex; flex-direction: column; padding-top: var(--space-3xs); }
-.ua-skel-row { display: flex; align-items: center; gap: var(--space-2xs); height: 24px; padding-right: var(--space-sm); border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent); }
-.ua-skel-row .ua-skel-caret { width: 10px; height: 10px; flex-shrink: 0; border-radius: 2px; }
+.skel-tree { display: flex; flex-direction: column; padding-top: var(--space-3xs); }
+.skel-row { display: flex; align-items: center; gap: var(--space-2xs); height: 24px; padding-right: var(--space-sm); border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent); }
+.skel-row .skel-caret { width: 10px; height: 10px; flex-shrink: 0; border-radius: 2px; }
 
 /* the phone: the screenshot's slot, in a portrait frame, with the blocks a screen usually has */
-.ua-skel-phone {
+.skel-phone {
   position: relative; width: min(100%, 260px); aspect-ratio: 9 / 19.5; border-radius: 14px; padding: var(--space-md) var(--space-sm);
   display: flex; flex-direction: column; gap: var(--space-sm);
   background: var(--color-paper); box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow);
 }
-.ua-skel-phone .ua-skel-b { border-radius: 6px; }
-.ua-skel-phone .ua-skel-push { margin-top: auto; }
+.skel-phone .skel-b { border-radius: 6px; }
+.skel-phone .skel-push { margin-top: auto; }
 
 /* the side: a head, the locator lines, the attribute lines */
-.ua-skel-side { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); }
-.ua-skel-line { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: center; min-height: 22px; }
-.ua-skel-gap { height: var(--space-sm); }
+.skel-side { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); }
+.skel-line { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: center; min-height: 22px; }
+.skel-gap { height: var(--space-sm); }
 
 /* what is happening, in words, where the count goes */
-.ua-skel-status { margin-left: auto; color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; }
+.skel-status { margin-left: auto; color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; }
 
 /* preview only: force the reduced-motion look */
-.pv-still .ua-skel-b::after { animation: none; opacity: 0; }
+.pv-still .skel-b::after { animation: none; opacity: 0; }

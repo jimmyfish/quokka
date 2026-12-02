@@ -156,9 +156,9 @@
     "semantic_hash": "ec72e020be827d146f936c4750bdbdb0"
   },
   "src/components/LayoutPane.tsx": {
-    "mtime": 1796189106.7726166,
-    "seen": 1796189117.118735,
-    "ast_hash": "12914e4aeafcfb4f7df1beaec15bf7ac",
+    "mtime": 1796191982.7249982,
+    "seen": 1796191986.1615412,
+    "ast_hash": "0e5f9530c92858c653dc736ab691e13b",
     "semantic_hash": ""
   },
   "src/components/LogsPane.tsx": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "src/components/AutomatorPane.tsx": {
-    "mtime": 1796189306.1471977,
-    "seen": 1796189340.20369,
-    "ast_hash": "31640132474006d826833e5ac9751f59",
+    "mtime": 1796191976.979376,
+    "seen": 1796191986.161536,
+    "ast_hash": "ca08070dbb0eb4204584a3defe4684a4",
     "semantic_hash": ""
   },
   "src/components/Locators.tsx": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   ".hallmark/preview/locators.html": {
-    "mtime": 1796190354.2569509,
-    "seen": 1796191419.515211,
-    "ast_hash": "1305e93bdf67fab6dc482f0d2d290299",
+    "mtime": 1796191736.7575617,
+    "seen": 1796191739.2757928,
+    "ast_hash": "3353ee5ef1b1d84680ee5ad4e14f4c1e",
     "semantic_hash": ""
   },
   ".hallmark/preview/network-rows.html": {
@@ -678,9 +678,15 @@
     "semantic_hash": ""
   },
   ".hallmark/preview/skeleton.html": {
-    "mtime": 1796191216.2981784,
-    "seen": 1796191419.5152159,
-    "ast_hash": "3092ed2d9cec1f4734f5e5d26a476713",
+    "mtime": 1796191909.0251057,
+    "seen": 1796191986.1615748,
+    "ast_hash": "81da7973ae68d2de2084393fcc133709",
+    "semantic_hash": ""
+  },
+  "src/components/ViewSkeleton.tsx": {
+    "mtime": 1796191976.8853652,
+    "seen": 1796191986.16155,
+    "ast_hash": "cba7c347ce2ffbca0a372147a6968c73",
     "semantic_hash": ""
   }
 }

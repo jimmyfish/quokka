@@ -311,3 +311,40 @@ body.row-resizing, body.row-resizing * { cursor: row-resize !important; user-sel
  * overflow and ellipsis rules. Approved preview: .hallmark/preview/tree-scroll.html */
 .vlist.ui-tree .vrow { overflow: visible; }
 .vlist.ui-tree .vrow > .grow { flex: 1 0 auto; overflow: visible; text-overflow: clip; }
+
+/* A view tree page while it waits for its data: a skeleton of the tree, the phone and the attributes with a slow shine.
+ * Shared by AutomatorPane and LayoutPane (ViewSkeleton.tsx). Approved preview: .hallmark/preview/skeleton.html */
+/* one bone: a block in the panel's second neutral, with a shine sweeping across it */
+.skel-b {
+  position: relative; overflow: hidden; display: block; height: 10px; border-radius: 4px;
+  background: var(--color-paper-2);
+}
+.skel-b::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--color-ink) 7%, transparent), transparent);
+  transform: translateX(-100%);
+  animation: skel-shine 1.6s ease-in-out infinite;
+}
+@keyframes skel-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .skel-b::after { animation: none; opacity: 0; }
+}
+
+/* the tree: rows at the tree's own height and indents, a caret slot then a name */
+.skel-tree { display: flex; flex-direction: column; padding-top: var(--space-3xs); }
+.skel-row { display: flex; align-items: center; gap: var(--space-2xs); height: 24px; padding-right: var(--space-sm); border-bottom: 1px solid color-mix(in srgb, var(--color-rule) 60%, transparent); }
+.skel-row .skel-caret { width: 10px; height: 10px; flex-shrink: 0; border-radius: 2px; }
+
+/* the phone: the screenshot's slot, in a portrait frame, with the blocks a screen usually has */
+.skel-phone {
+  position: relative; width: min(100%, 260px); aspect-ratio: 9 / 19.5; border-radius: 14px; padding: var(--space-md) var(--space-sm);
+  display: flex; flex-direction: column; gap: var(--space-sm);
+  background: var(--color-paper); box-shadow: 0 0 0 1px var(--color-rule), 0 8px 24px var(--color-shadow);
+}
+.skel-phone .skel-b { border-radius: 6px; }
+.skel-phone .skel-push { margin-top: auto; }
+
+/* the side: a head, the locator lines, the attribute lines */
+.skel-side { display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-md); }
+.skel-line { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-sm); align-items: center; min-height: 22px; }
+.skel-gap { height: var(--space-sm); }

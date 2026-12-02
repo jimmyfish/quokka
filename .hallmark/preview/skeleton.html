@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../src/styles.css">
 <link rel="stylesheet" href="../../src/App.css">
 <link rel="stylesheet" href="../../src/components/WorkHead.css">
+<link rel="stylesheet" href="../../src/components/OverlayBar.css">
 <link rel="stylesheet" href="frame.css">
 <link rel="stylesheet" href="skeleton.css">
 </head>
@@ -15,6 +16,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
 </svg>
 
@@ -25,7 +27,11 @@
     <select class="field" id="pv-state">
       <option value="android" selected>Reading the screen, Android</option>
       <option value="ios">Reading the screen, iPhone</option>
+      <option value="refresh">Refreshing: the same skeleton</option>
       <option value="still">Reduced motion: no shine</option>
+      <option value="uid">UI Debugger: waiting for the view tree</option>
+      <option value="uidlong">UI Debugger: still waiting after 8 s</option>
+      <option value="uiderr">UI Debugger: the app reported an error</option>
     </select>
     <div class="seg" role="group" aria-label="Theme" id="pv-theme">
       <button type="button" aria-pressed="true" data-theme="light">Light</button>
@@ -42,22 +48,51 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const icon = (id) => `<svg aria-hidden="true" class="ico"><use href="#i-${id}"/></svg>`;
-  const b = (w, h) => `<span class="ua-skel-b" style="width:${w}${h ? `;height:${h}px` : ""}"></span>`;
+  const b = (w, h) => `<span class="skel-b" style="width:${w}${h ? `;height:${h}px` : ""}"></span>`;
   // depth and name length of each bone row: a tree's usual shape, deep in the middle
   const ROWS = [[0, 52], [1, 48], [2, 58], [3, 44], [4, 62], [5, 40], [5, 70], [6, 36], [6, 54], [5, 46], [4, 60], [5, 38], [5, 66], [4, 50], [3, 42], [4, 56], [4, 34], [2, 48], [3, 64], [3, 40]];
-  const tree = ROWS.map(([d, w], i) => `<div class="ua-skel-row" style="padding-left:${8 + d * 14}px">${i % 4 === 3 ? `<span class="ua-skel-caret" aria-hidden="true"></span>` : `<span class="ua-skel-b ua-skel-caret"></span>`}${b(`${w}%`)}</div>`).join("");
-  const phone = `<div class="ua-skel-phone">${b("40%", 12)}${b("100%", 44)}${b("70%", 10)}${b("100%", 56)}${b("100%", 56)}${b("100%", 56)}<span class="ua-skel-push"></span>${b("100%", 40)}</div>`;
-  const line = (w) => `<div class="ua-skel-line">${b("100%")}${b(w)}</div>`;
-  const side = `<div class="ua-skel-side">${b("45%", 14)}<span class="ua-skel-gap"></span>${b("30%")}${line("90%")}${line("75%")}${line("85%")}<span class="ua-skel-gap"></span>${b("34%")}${["60%", "80%", "40%", "70%", "30%", "55%", "35%", "45%"].map(line).join("")}</div>`;
+  const tree = ROWS.map(([d, w], i) => `<div class="skel-row" style="padding-left:${8 + d * 14}px">${i % 4 === 3 ? `<span class="skel-caret" aria-hidden="true"></span>` : `<span class="skel-b skel-caret"></span>`}${b(`${w}%`)}</div>`).join("");
+  const phone = `<div class="skel-phone">${b("40%", 12)}${b("100%", 44)}${b("70%", 10)}${b("100%", 56)}${b("100%", 56)}${b("100%", 56)}<span class="skel-push"></span>${b("100%", 40)}</div>`;
+  const line = (w) => `<div class="skel-line">${b("100%")}${b(w)}</div>`;
+  const side = `<div class="skel-side">${b("45%", 14)}<span class="skel-gap"></span>${b("30%")}${line("90%")}${line("75%")}${line("85%")}<span class="skel-gap"></span>${b("34%")}${["60%", "80%", "40%", "70%", "30%", "55%", "35%", "45%"].map(line).join("")}</div>`;
   const S = {
-    android: { hint: "First read of the screen: the page shows its own shape at once, and the bar says what is happening. A refresh keeps the last screen instead.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot" },
+    android: { hint: "First read of the screen: the page shows its own shape at once, and the bar says what is happening.  A refresh shows it again.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot" },
     ios: { hint: "The same on an iPhone; WebDriverAgent takes a few seconds on a busy screen, so the words say so.", where: "Test iPhone · 00008110-001A2B3C4D5E801E", status: "Reading the screen through WebDriverAgent" },
+    refresh: { hint: "A refresh shows the same skeleton: the old screen goes, search and copy switch off, nothing to click until the new screen is in. The picked view stays picked if it is still there.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot" },
+    uid: { uid: true, hint: "UI Debugger before the app's first frame: the same skeleton, its search bar in the tree column as in the pane, and the device overlays live (they work through adb). Once the tree comes it streams, so there is no refresh to cover.", status: "Waiting for the view tree" },
+    uidlong: { uid: true, hint: "Nothing after 8 s: the words say what usually fixes it. The skeleton stays until the tree comes.", status: "Still waiting. Bring the app to the foreground." },
+    uiderr: { uid: true, hint: "The plugin sent an error while it starts: shown under the bar, the skeleton stays, as the app may still send the tree.", status: "Waiting for the view tree", err: "Traversal failed: java.lang.IllegalStateException: View not attached to a window" },
     still: { hint: "With Reduce motion on, the bones stay still: no shine.", where: "Pixel 8 API 35 · emulator-5554", status: "Reading the screen: uiautomator dump, then a screenshot", still: true },
   };
   const press = (g, btn) => g.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
   const draw = () => {
     const s = S[$("pv-state").value];
     $("pv").classList.toggle("pv-still", !!s.still);
+    const OVL = ["Overdraw", "GPU bars", "Bounds"].map((l) => `<button type="button" aria-pressed="false">${l}</button>`).join("");
+    if (s.uid) {
+      $("stage").innerHTML = `<main class="work" style="height:100%"><header class="work-head"><h1>UI Debugger</h1><span class="wh-where"><strong>Sample</strong><span class="muted"> com.example.sample</span><span class="muted"> on Pixel 8 API 35</span></span></header>
+        <div class="split ui-split" style="grid-template-columns:minmax(0,0.36fr) 1px minmax(0,0.28fr) 1px minmax(0,0.36fr)" aria-busy="true" aria-label="Waiting for the view tree">
+          <div class="pane">
+            <div class="pane-bar">
+              <select class="field loc-by" aria-label="Find by" disabled><option>Name</option></select>
+              <label class="search loc-search">${icon("search")}<input class="field" aria-label="Search" placeholder="Find a view by name" disabled></label>
+              <span class="count" role="status">${s.status}</span>
+            </div>
+            ${s.err ? `<div class="loc-err" role="alert">${icon("alert")}<span class="ui-err">${s.err}</span></div>` : ""}
+            <div class="skel-tree" aria-hidden="true">${tree}</div>
+          </div>
+          <div class="split-handle" aria-hidden="true"></div>
+          <div class="ui-shot">
+            <div class="pane-bar ui-ovl"><span class="ui-ovl-label">Device overlays</span><div class="seg" role="group" aria-label="Device overlays">${OVL}</div></div>
+            <div class="ui-shot-body" aria-hidden="true">${phone}</div>
+          </div>
+          <div class="split-handle" aria-hidden="true"></div>
+          <div class="detail ui-attrs" aria-hidden="true">${side}</div>
+        </div></main>`;
+      $("pv-hint").textContent = s.hint;
+      location.hash = `${$("pv-state").value}/${document.documentElement.dataset.theme}`;
+      return;
+    }
     $("stage").innerHTML = `<main class="work" style="height:100%"><header class="work-head"><h1>UI Automator</h1><span class="wh-where"><span class="muted">${s.where}</span></span></header>
       <div class="pane" style="display:flex;flex-direction:column;min-height:0;flex:1">
         <div class="pane-bar">
@@ -65,10 +100,10 @@
           <label class="search loc-search">${icon("search")}<input class="field" aria-label="Search" placeholder="Find a view by class, text or id" disabled></label>
           <button type="button" class="icon-btn" aria-label="Copy XML source" disabled>${icon("copy")}</button>
           <button type="button" class="icon-btn" aria-label="Read the screen again" disabled>${icon("refresh")}</button>
-          <span class="ua-skel-status" role="status">${s.status}</span>
+          <span class="skel-status" role="status">${s.status}</span>
         </div>
         <div class="split ui-split" style="grid-template-columns:minmax(0,0.36fr) 1px minmax(0,0.28fr) 1px minmax(0,0.36fr)" aria-busy="true" aria-label="Reading the screen">
-          <div class="pane ua-skel-tree" aria-hidden="true">${tree}</div>
+          <div class="pane skel-tree" aria-hidden="true">${tree}</div>
           <div class="split-handle" aria-hidden="true"></div>
           <div class="ui-shot" aria-hidden="true"><div class="ui-shot-body">${phone}</div></div>
           <div class="split-handle" aria-hidden="true"></div>

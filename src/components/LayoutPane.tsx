@@ -1,13 +1,14 @@
 import "./LayoutPane.css";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { clientData, useVersion, type UidNode, type UidState } from "../lib/data";
 import type { ClientInfo } from "../types";
 import { uidLocTree } from "../lib/locators";
 import { OverlayBar } from "./OverlayBar";
 import { AttrsHeadTools, JsonBlock, LocError, LocatorList, SearchBy, StepControls, useAttrsView, useLocatorSearch } from "./Locators";
 import { VirtualList } from "./VirtualList";
+import { SkelPhone, SkelSide, SkelTree } from "./ViewSkeleton";
 import { rowChars, treeMinWidth } from "./treeWidth";
-import { ChevronDown, ChevronRight, SquareMousePointer, ico } from "./Icon";
+import { ChevronDown, ChevronRight, CircleAlert, SquareMousePointer, ico } from "./Icon";
 
 type Id = string | number;
 const ROW = 24;
@@ -227,6 +228,14 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
   }, [u.frames, u.rootId, collapsed, q]);
 
   const cols = useThreeCols();
+  // waiting for the first frame: after 8 s, say what usually fixes it
+  const waiting = u.rootId == null || u.nodes.size === 0;
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setLong(false);
+    const t = window.setTimeout(() => setLong(true), 8000);
+    return () => window.clearTimeout(t);
+  }, [waiting]);
   const pickedNode = picked != null ? u.nodes.get(picked) : undefined;
   const snapRoot = u.snapshot ? u.nodes.get(u.snapshot.nodeId) ?? (u.rootId != null ? u.nodes.get(u.rootId) : undefined) : undefined;
   const snapBounds = snapRoot ? absBounds(u, snapRoot.id) : null;
@@ -266,15 +275,31 @@ export function LayoutPane({ client }: { client: ClientInfo }) {
     }
   };
 
-  if (u.rootId == null || u.nodes.size === 0)
+  if (waiting)
     return (
-      <div className="state">
-        <div className="empty">
-          <span className="spinner" />
-          <strong>Waiting for the view tree</strong>
-          <p>The app sends it after the UI Debugger starts. Bring the app to the foreground if nothing comes.</p>
-          {u.errors[0] && <p className="ui-err">{u.errors[0]}</p>}
+      <div className="split ui-split" style={cols.style} aria-busy="true" aria-label="Waiting for the view tree">
+        <div className="pane">
+          <div className="pane-bar">
+            <SearchBy s={s} os={os} nameLabel="Name" placeholder="Find a view by name" disabled />
+            <span className="count" role="status">
+              {long ? "Still waiting. Bring the app to the foreground." : "Waiting for the view tree"}
+            </span>
+          </div>
+          {u.errors[0] && (
+            <div className="loc-err" role="alert">
+              <CircleAlert {...ico} />
+              <span className="ui-err">{u.errors[0]}</span>
+            </div>
+          )}
+          <SkelTree />
         </div>
+        {cols.handle(0)}
+        <div className="ui-shot">
+          {client.os === "Android" && <OverlayBar serial={client.deviceId} />}
+          <SkelPhone />
+        </div>
+        {cols.handle(1)}
+        <SkelSide />
       </div>
     );
 

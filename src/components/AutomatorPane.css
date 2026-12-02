@@ -1,9 +1,5 @@
 /* AutomatorPane.tsx: UI Automator, the screen's accessibility tree read through adb. The tree rows, the snapshot frame
- * and the locator list are shared and live in styles.css. Approved preview: .hallmark/preview/locators.html */
-
-/* when the screen was read, or that it is being read again */
-.ua-when { display: inline-flex; align-items: center; gap: var(--space-2xs); }
-.ua-when .spinner { width: 12px; height: 12px; border-width: 1.5px; }
+ * the locator list and the loading skeleton are shared and live in styles.css. Approved preview: .hallmark/preview/locators.html */
 
 /* no screenshot: FLAG_SECURE, or screencap failed */
 .ua-blocked { max-width: 260px; text-align: center; }

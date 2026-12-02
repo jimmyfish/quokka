@@ -57,7 +57,6 @@
       <option value="invalid">Search, invalid xpath</option>
       <option value="reading" data-ua>UI Automator: reading the screen</option>
       <option value="failed" data-ua>UI Automator: could not read</option>
-      <option value="refreshing" data-ua>UI Automator: refreshing</option>
       <option value="blocked" data-ua data-android>UI Automator: screenshot blocked</option>
       <option value="noshot" data-ua>UI Automator: no screenshot</option>
       <option value="wdaoff" data-ua data-ios>UI Automator, iPhone: WebDriverAgent not running</option>
@@ -450,7 +449,6 @@
     wdastarting: { ua: true, hint: "xcodebuild test-without-building launches the runner; quokka waits until it answers, up to 90 s.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<span class="spinner"></span><strong>Starting WebDriverAgent</strong><p>xcodebuild is launching it on the iPhone. Keep the iPhone unlocked. Up to a minute.</p>`) },
     wdafailed: { ua: true, hint: "xcodebuild stopped: its last error line, and what usually fixes it.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<strong>WebDriverAgent did not start</strong><p class="ui-err">xcodebuild: Testing failed: The developer of WebDriverAgentRunner-Runner is not trusted on this iPhone</p><p>On the iPhone, trust the developer in Settings, General, VPN &amp; Device Management. Then try again.</p><button type="button" class="btn">Try again</button>`) },
     wdanobuild: { ua: true, hint: "No WebDriverAgentRunner .xctestrun in Xcode's DerivedData: Appium has not built it on this Mac yet.", body: (os) => bar({ pane: "ua", os, count: "", disabled: true }) + stateBox(`<strong>No WebDriverAgent build on this Mac</strong><p>Run one Appium session on this iPhone first. It builds and signs WebDriverAgent, and quokka starts that build from then on.</p><button type="button" class="btn">Check again</button>`) },
-    refreshing: { ua: true, hint: "Refresh reads the screen again; the last reading stays until the new one lands.", o: { pick: "send", reading: true } },
     blocked: { ua: true, hint: "FLAG_SECURE turns the screenshot black, so the page says so and keeps the tree.", o: { pick: "send", blocked: true } },
     noshot: { ua: true, hint: "screencap failed but the dump worked: the tree and locators stay.", o: { pick: "send", blocked: true, noshot: true } },
   };
