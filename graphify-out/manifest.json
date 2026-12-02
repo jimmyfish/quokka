@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1796198134.3754466,
-    "seen": 1796199002.254129,
-    "ast_hash": "c9e084cf71e960b7657c839564be1231",
+    "mtime": 1796212431.8399866,
+    "seen": 1796212432.536623,
+    "ast_hash": "0695154b1fd6218faadad9a2a4fbe35d",
     "semantic_hash": ""
   },
   "src/App.tsx": {
