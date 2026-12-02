@@ -1,8 +1,7 @@
 # quokka
 
-A desktop debugger for mobile apps built with the Flipper SDK. Meta archived Flipper; quokka speaks the same
-wire protocol, so apps that embed FlipperKit (Android `com.facebook.flipper:flipper`, iOS `FlipperKit`) connect
-to it without code changes.
+A desktop debugger for mobile apps that embed the `FlipperKit` SDK (Android `com.facebook.flipper:flipper`,
+iOS `FlipperKit`). quokka speaks the SDK's wire protocol, so those apps connect to it without code changes.
 
 Built with Tauri 2: Rust talks to devices and apps, React 18 + TypeScript draws the window.
 
@@ -28,12 +27,12 @@ xattr -cr /Applications/quokka.app
 ```
 
 Without it, macOS reports that "quokka is damaged and can't be opened". The app is not damaged: the build is
-ad-hoc signed, and Gatekeeper blocks ad-hoc signed apps that carry the download quarantine flag. The command
+ad-hoc signed, and macOS blocks ad-hoc signed apps that carry the download quarantine flag. The command
 removes that flag. In-app updates do not need it again.
 
 ### Windows
 
-SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**.
+Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**.
 
 ### Linux
 
@@ -51,8 +50,8 @@ update and relaunch. **Settings > Updates** checks on demand.
 
 ## Before you connect
 
-- **Quit Flipper.** Both apps use ports 9088 and 9089. You can change quokka's ports in Settings.
-- **Android:** install `adb` (`brew install --cask android-platform-tools`, or Android Studio) and use a
+- **Quit any other debugger on ports 9088 and 9089.** Only one app can hold them. You can change quokka's ports in Settings.
+- **Android:** install `adb` (`brew install --cask android-platform-tools`, or the Android SDK) and use a
   **debuggable** build of the app.
 - **iOS:** install Xcode and boot a simulator. For a physical iPhone (macOS only), install Xcode 15 or
   later, plug the phone in with a cable, unlock it and trust this Mac, and run a **debug**,
@@ -66,15 +65,15 @@ Then start quokka and launch the app. It appears in the sidebar within a few sec
 | --- | --- | --- |
 | Device logs | `adb logcat`, `xcrun simctl … log stream` | Filter by level, PID and text; follows new lines |
 | Crashes | logcat (`AndroidRuntime` / fatal), `CrashReporter` plugin, SDK errors | |
-| Network | `Network` plugin | Requests and responses, chunked and gzip bodies, JSON tree, images, copy as cURL |
+| Network | `Network` plugin | Requests and responses, failed rows coloured by status, chunked and gzip bodies, JSON tree, images, wrap toggles, copy as cURL |
 | Response history | `Network` plugin | Last 200 responses per app, kept on disk. Compare two from one endpoint: status, headers, body diff |
 | Mocks | `Network` plugin | Edit a response and the app receives it instead of the server's. Android only; needs `FlipperOkhttpInterceptor(plugin, true)` added with `addInterceptor` |
 | Profiler | `adb` (`/proc`, `dumpsys meminfo`, `dumpsys gfxinfo`), `ps` on simulators | CPU, memory, frames and threads every second, for any running app |
 | Preferences | `Preferences` plugin | Live view; edit and delete in place |
 | Databases | `Databases` plugin | Tables page by page, structure, SQL |
-| UI Debugger | `ui-debugger` plugin | View tree, snapshot with hit testing, attributes |
-| Layout Inspector | `Inspector` plugin | View tree, search, edit attributes, pick a view on the device |
-| Overlays | `adb` (`debug.hwui.overdraw`, …) | Overdraw, GPU bars, layout bounds (Android) |
+| UI Debugger | `ui-debugger` plugin | View tree, snapshot with hit testing, attributes as a table or JSON, locators, search by locator |
+| UI Automator | `adb` (`uiautomator dump`) | Any app on an Android screen, no SDK needed: tree, screenshot, attributes, locators with match counts, search by `id`, `accessibility id`, UiSelector or XPath |
+| Overlays | `adb` (`debug.hwui.overdraw`, …) | Overdraw, GPU bars, layout bounds (Android), from the UI Debugger |
 | Other plugins | Plugin console | Every message the plugin sends; call its methods |
 | Screenshots | `adb exec-out screencap`, `simctl io screenshot` | Copy, or save as PNG |
 | Screen recording | `adb shell screenrecord`, `simctl io recordVideo` | Review, then save or discard. Android stops at 3 minutes |
@@ -87,15 +86,16 @@ Then start quokka and launch the app. It appears in the sidebar within a few sec
 - The WWW certificate exchange medium
 - The old RSocket transport (ports 8088/8089, SDKs from before 2022)
 - Method traces and heap dumps
-- React DevTools and Hermes (Flipper dropped these after v0.239)
+- React DevTools and Hermes
 - Installing desktop plugins
+- The legacy Layout Inspector (`Inspector` plugin): its pane is hidden; use UI Automator or the UI Debugger
 
 ## How apps connect
 
-quokka follows Flipper's handshake (`desktop/flipper-server/src/app-connectivity` in the Flipper repo):
+quokka follows the SDK's handshake:
 
 1. The app opens a plain WebSocket to **9089** and sends `signCertificate` with a CSR and a sandbox path.
-2. quokka signs the CSR with its own CA (`~/.config/quokka/certs`, generated with rcgen; no OpenSSL needed). It
+2. quokka signs the CSR with its own CA (`~/.config/quokka/certs`, generated in-app; nothing else to install). It
    writes `sonarCA.crt` and `device.crt` into the app's sandbox: through `adb shell … run-as <app>` on Android,
    with `xcrun devicectl device copy to` on a physical iPhone, as a plain file write for iOS simulators and
    desktop apps.
@@ -103,10 +103,10 @@ quokka follows Flipper's handshake (`desktop/flipper-server/src/app-connectivity
    `execute`).
 
 quokka runs `adb reverse` for `tcp:9089` and `tcp:9088` on every Android device. On a physical iPhone, the
-app's FlipperKit port forwarder carries those ports over USB, and quokka is the Mac end of that tunnel.
+SDK's port forwarder carries those ports over USB, and quokka is the Mac end of that tunnel.
 Both servers listen on loopback only.
 
-An app that used Flipper before still holds Flipper's certificate. Its TLS handshake fails twice, then it
+An app that connected to another debugger before still holds that debugger's certificate. Its TLS handshake fails twice, then it
 redoes the exchange with quokka on its own.
 
 ## Develop
@@ -130,9 +130,10 @@ Releases are built by `.github/workflows/release.yml` when a `v*` tag is pushed.
 | `src-tauri/src/server.rs` | The two WebSocket servers, certificate exchange, app connection |
 | `src-tauri/src/certs.rs` | CA, server certificate, CSR signing |
 | `src-tauri/src/core.rs` | Devices, clients, calls into apps, batched window events, discovery |
-| `src-tauri/src/adb.rs`, `ios.rs` | adb and simctl |
+| `src-tauri/src/adb.rs`, `ios.rs` | adb (including `uiautomator dump`) and simctl |
 | `src-tauri/src/iphone.rs` | Physical iPhones: usbmuxd tunnel to the app's port forwarder, certificates via devicectl |
 | `src-tauri/src/appdata.rs` | Per-app response history and mocks, under `~/.config/quokka/apps/` |
 | `src-tauri/src/profile.rs` | One profiler sample, read from the device |
+| `src/lib/locators/` | Locators: tree sources (`uiautomator dump`, UI Debugger), search by strategy, generation |
 | `src/lib/data.ts` | Log, crash and plugin buffers outside React; plugin message reducers |
 | `src/components/*Pane.tsx` | One pane per plugin |

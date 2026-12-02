@@ -12,15 +12,15 @@
     "semantic_hash": "a35afc1aa106649b7070aba40df33216"
   },
   "package.json": {
-    "mtime": 1796111724.3091202,
-    "seen": 1796111980.181658,
-    "ast_hash": "534177503882160843b13a368c70a6f0",
+    "mtime": 1796197945.1947303,
+    "seen": 1796197978.49952,
+    "ast_hash": "5edecabd7fd57e750c352d88d10c9f7e",
     "semantic_hash": ""
   },
   "src-tauri/Cargo.toml": {
-    "mtime": 1796111724.3095448,
-    "seen": 1796111980.181659,
-    "ast_hash": "7cc724b4d2f044b87a78d5d7f766f0d3",
+    "mtime": 1796197945.1973872,
+    "seen": 1796197978.499521,
+    "ast_hash": "f30ac3d483f0030132d36d05ab7a7303",
     "semantic_hash": ""
   },
   "src-tauri/build.rs": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "src-tauri/tauri.conf.json": {
-    "mtime": 1796111724.3115182,
-    "seen": 1796111980.181671,
-    "ast_hash": "7d28b388ffeed3b2bfd9eda2f883b7e5",
+    "mtime": 1796197945.195154,
+    "seen": 1796197978.4995341,
+    "ast_hash": "c9e084cf71e960b7657c839564be1231",
     "semantic_hash": ""
   },
   "src/App.tsx": {
@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796111724.3077562,
-    "seen": 1796111980.181716,
-    "ast_hash": "3b8d2213b314de1429870e2a5a5ffd1d",
+    "mtime": 1796197627.622726,
+    "seen": 1796197628.297707,
+    "ast_hash": "7909e0435fc37f5627edaa3863c11f98",
     "semantic_hash": ""
   },
   "index.html": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "CHANGELOG.md": {
-    "mtime": 1796111724.3076088,
-    "seen": 1796111980.1817138,
-    "ast_hash": "655a7369bc6370429daea973b343f28f",
+    "mtime": 1796197945.1993735,
+    "seen": 1796197978.499583,
+    "ast_hash": "2941833eb98a79390e8860c9ae466ae2",
     "semantic_hash": ""
   },
   "docs/RELEASING.md": {
@@ -672,9 +672,9 @@
     "semantic_hash": ""
   },
   "src/components/ViewTree.tsx": {
-    "mtime": 1796192898.1289804,
-    "seen": 1796192994.130144,
-    "ast_hash": "114c171716017c2849ee024896994ecf",
+    "mtime": 1796195704.078761,
+    "seen": 1796195865.227339,
+    "ast_hash": "7c00ed5bf546150d0576e451d7320185",
     "semantic_hash": ""
   },
   "src/components/useThreeCols.tsx": {
