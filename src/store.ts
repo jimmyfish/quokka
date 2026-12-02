@@ -5,7 +5,7 @@ import { HISTORY_DEFAULT, loadHistory, recordResponse, setHistoryLimit } from ".
 import { syncMocks } from "./lib/mocks";
 import { stopRecording } from "./lib/profile";
 import { listenData } from "./lib/data";
-import { pluginMeta } from "./lib/plugins";
+import { PROFILER, pluginMeta, sortPlugins } from "./lib/plugins";
 import type { ClientInfo, ConnRecord, Crash, DeviceInfo, Recording, Selection, ServerStatus, Settings } from "./types";
 
 /** Settings sections, in sidebar order. */
@@ -213,7 +213,8 @@ export function autoSelect() {
   if (s.selection) return;
   const c = s.clients.find((x) => x.ready && x.plugins.length);
   if (c) {
-    s.select({ kind: "client", client: c.id, plugin: c.plugins.includes("Network") ? "Network" : c.plugins[0] });
+    const shown = sortPlugins(c.plugins);
+    s.select({ kind: "client", client: c.id, plugin: shown.includes("Network") ? "Network" : shown[0] ?? PROFILER });
     return;
   }
   const d = s.devices.find((x) => x.kind !== "dummy");

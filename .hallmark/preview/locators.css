@@ -2,6 +2,7 @@
  * nav: the project's sidebar, work head and pane bar, kept · signature: the picked view's locators, each with its match count on this screen and a copy button, and a search that finds views by the same locators · states: nothing picked, picked, id repeats, locator copied, attributes as JSON, JSON copied, nothing to find it by, search by id (matches, stepping), xpath no match, invalid xpath; Layout Inspector: fetching every view; UI Automator: reading the screen, could not read, refreshing, screenshot blocked (Android), no screenshot; UI Automator on an iPhone (WebDriverAgent): not running, starting, did not start, no build, running (with stop); iOS strategies on the Flipper panes
  * axes: kept · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, locators from the Flipper tree are a best guess at what Appium sees, said once under the list rather than on every row */
+/* 2026-12-02: the Layout Inspector is hidden from the sidebar (plugins.ts `hidden`); its states here stay as the record for when it returns. */
 /* Port on approval (ported 2026-12-02; the counting, nothing-to-find, no-screenshot states and the Inspector id pill added with the port):
  * - .loc- rules (locator list, strategy select, step buttons, xpath error) go into src/styles.css: the UI Debugger, the Layout Inspector
  *   and the new UI Automator pane all use them.
