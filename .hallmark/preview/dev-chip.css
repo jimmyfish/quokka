@@ -1,0 +1,26 @@
+/* Hallmark · shape: component · genre: modern-minimal · theme: project (its own tokens, kept) · surface: absolute
+ * nav: the project's title strip, kept · signature: a warn-tinted pill left of the gear naming the commit a dev build runs from · states: release (none), release with update chip, dev clean, dev with changes, debug build, no git, hover, focus, About open · strip order: chips, then the sidebar toggle beside the gear
+ * axes: kept · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V4 · weakest: E, the chip repeats what About already says; it earns its place by being visible without opening anything */
+/* Ported from voidHTTP's BuildTag (approved there 2026-11-16). For quokka it reads "dev", lowercase and untracked like the
+ * About tag, not voidHTTP's tracked "DEV". Port on approval: these rules into src/components/DevChip.css. */
+
+.dev-chip {
+  --c: var(--color-warn);
+  display: inline-flex; align-items: center; gap: var(--space-2xs); height: 24px; padding: 0 var(--space-xs); flex-shrink: 0;
+  border: none; border-radius: var(--radius-pill); white-space: nowrap; cursor: default;
+  font: 700 var(--text-xs) / 1 var(--font-mono); font-variant-numeric: tabular-nums;
+  color: var(--c); background: color-mix(in srgb, var(--c) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 32%, transparent);
+}
+.dev-chip .ico { width: 13px; height: 13px; flex-shrink: 0; }
+.dev-chip .sha { font-weight: 400; opacity: 0.85; }
+.dev-chip:hover, .dev-chip[data-pv="hover"] { background: color-mix(in srgb, var(--c) 17%, transparent); }
+.dev-chip[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--c); }
+.dev-chip:focus-visible, .dev-chip[data-pv="focus"] { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Title strip order (TODO #1): chips left of the sidebar toggle, the toggle beside the gear. The toggle and the gear
+ * keep one place at the right edge whether a chip shows or not; a chip pushes leftwards, never between them.
+ * Port on approval: into src/App.css beside .strip-end. Empty (no chip rendered) it takes no room, margin included. */
+.strip-chips { display: flex; align-items: center; gap: var(--space-xs); margin-right: var(--space-xs); flex-shrink: 0; }
+.strip-chips:empty { display: none; }

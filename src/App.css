@@ -17,6 +17,10 @@
 .rail-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
 .app-strip { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--space-sm); min-width: 0; padding-left: 84px; -webkit-user-select: none; user-select: none; }
 .strip-end { margin-left: auto; display: flex; align-items: center; gap: var(--space-2xs); flex-shrink: 0; }
+/* the chips (dev build, update), left of the sidebar toggle so the toggle and the gear keep one place at the right edge
+ * (approved 2026-12-02, preview .hallmark/preview/dev-chip.html). With no chip rendered it is empty and takes no room. */
+.strip-chips { display: flex; align-items: center; gap: var(--space-xs); margin-right: var(--space-xs); flex-shrink: 0; }
+.strip-chips:empty { display: none; }
 .strip-settings { margin-right: var(--space-xs); }
 .strip-settings[aria-expanded="true"] { background: var(--color-paper); color: var(--color-ink); }
 /* the two layout toggles (sidebar, detail at bottom), grouped left of Settings */

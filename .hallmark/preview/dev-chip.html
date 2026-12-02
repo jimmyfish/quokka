@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Preview of quokka's dev-build chip in the title strip, ported from voidHTTP: the commit a dev build runs from, left of the Settings gear, opening About.">
+<title>quokka · dev chip preview</title>
+<link rel="stylesheet" href="../../src/styles.css">
+<link rel="stylesheet" href="../../src/App.css">
+<link rel="stylesheet" href="../../src/components/ServerCard.css">
+<link rel="stylesheet" href="../../src/components/UpdateChip.css">
+<link rel="stylesheet" href="frame.css">
+<link rel="stylesheet" href="about.css">
+<link rel="stylesheet" href="dev-chip.css">
+</head>
+<body>
+<!-- icons: Lucide, inlined -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M14 17H5"/><path d="M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/></symbol>
+  <symbol id="i-cable" viewBox="0 0 24 24"><path d="M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1"/><path d="M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9"/><path d="M21 21v-2h-4"/><path d="M3 5h4V3"/><path d="M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3"/></symbol>
+  <symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+  <symbol id="i-bug" viewBox="0 0 24 24"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="m8 12 4 4 4-4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></symbol>
+  <symbol id="i-circle-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></symbol>
+</svg>
+
+<div class="pv">
+  <div class="pv-bar">
+    <strong>Preview</strong>
+    <label for="pv-build">Build</label>
+    <select class="field" id="pv-build">
+      <option value="release">Release</option>
+      <option value="update">Release, update available</option>
+      <option value="clean">bun tauri dev, clean tree</option>
+      <option value="dirty" selected>bun tauri dev, uncommitted changes</option>
+      <option value="debug">bun tauri build --debug</option>
+      <option value="nogit">Dev build, git not found</option>
+    </select>
+    <div class="seg" role="group" aria-label="Chip state" id="pv-look">
+      <button type="button" aria-pressed="true" data-look="">Rest</button>
+      <button type="button" aria-pressed="false" data-look="hover">Hover</button>
+      <button type="button" aria-pressed="false" data-look="focus">Focus</button>
+    </div>
+    <div class="seg" role="group" aria-label="Theme" id="pv-theme">
+      <button type="button" aria-pressed="true" data-theme="light">Light</button>
+      <button type="button" aria-pressed="false" data-theme="dark">Dark</button>
+    </div>
+    <p class="pv-hint" id="pv-hint"></p>
+  </div>
+
+  <div class="pv-stage" id="pv-app">
+    <div class="app" data-sidebar="hidden">
+      <div class="app-strip">
+        <div class="strip-end">
+          <div class="strip-chips" id="chips"><button type="button" class="dev-chip" id="chip" aria-label="Dev build, details" aria-expanded="false"></button><div class="upd-anchor" id="upd"><button type="button" class="upd-chip" aria-haspopup="dialog" aria-expanded="false"><svg aria-hidden="true" class="ico"><use href="#i-arrow-down"/></svg>Update 0.1.3</button></div></div>
+          <div class="strip-layout" role="group" aria-label="Layout">
+            <button type="button" class="icon-btn" title="Sidebar  ⌘\" aria-label="Show sidebar" aria-pressed="false">
+              <svg aria-hidden="true" class="ico"><use href="#i-panel-left"/></svg>
+            </button>
+          </div>
+          <button type="button" class="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings">
+            <svg aria-hidden="true" class="ico"><use href="#i-settings"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <nav class="rail" aria-label="Sections">
+        <button type="button" class="rail-item" aria-label="Devices and apps" title="Devices and apps" aria-current="page">
+          <svg aria-hidden="true" class="ico ico-lg"><use href="#i-tree"/></svg>
+        </button>
+        <button type="button" class="rail-item" aria-label="Connections" title="Connections">
+          <svg aria-hidden="true" class="ico ico-lg"><use href="#i-cable"/></svg>
+        </button>
+        <div class="rail-srv-wrap">
+          <button type="button" class="rail-item rail-srv" title="Server: listening" aria-label="Server: listening on 9089 and 9088">
+            <svg aria-hidden="true" class="ico ico-lg"><use href="#i-radio"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      <div class="panel" style="grid-template-columns: minmax(0, 1fr)">
+        <main class="work">
+          <div class="state">
+            <div class="empty">
+              <img class="empty-mark" src="../../public/app-icon.png" alt="">
+              <strong>No device or app yet</strong>
+              <p>Start an Android emulator or an iOS simulator, then open a debug build of an app that has the Flipper SDK. It connects automatically.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div id="pv-modal"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const icon = (id, cls = "ico") => `<svg aria-hidden="true" class="${cls}"><use href="#i-${id}"/></svg>`;
+  // the git state vite.config.ts bakes into a dev build; null in a release
+  const B = {
+    release: null,
+    update: null,
+    clean: { sha: "3de83da", dirty: false, branch: "main", describe: "v0.1.2-3-g3de83da", tag: "v0.1.2", ahead: 3, serve: true, at: "2 Dec 2026, 14:02" },
+    dirty: { sha: "3de83da", dirty: true, branch: "main", describe: "v0.1.2-3-g3de83da+", tag: "v0.1.2", ahead: 3, serve: true, at: "2 Dec 2026, 14:02" },
+    debug: { sha: "3de83da", dirty: false, branch: "main", describe: "v0.1.2-3-g3de83da", tag: "v0.1.2", ahead: 3, serve: false, at: "2 Dec 2026, 13:40" },
+    nogit: { sha: "", dirty: false, branch: "", describe: "", tag: "", ahead: 0, serve: true, at: "2 Dec 2026, 14:02" },
+  };
+  const $ = (id) => document.getElementById(id);
+  const CHIP = $("chip"), UPD = $("upd"), CHIPS = $("chips");
+  let aboutOpen = false;
+  let look = "";
+
+  const muted = (t) => `<span class="muted">${t}</span>`;
+  function about(b) {
+    const shown = b.describe || "v0.1.2";
+    const dl = [
+      ["version", `${shown}${b.tag ? ` ${muted(`${b.ahead} commits after ${b.tag}`)}` : ""}`],
+      b.branch && ["branch", b.branch],
+      b.sha && ["commit", `${b.sha}${b.dirty ? ` ${muted("+ uncommitted changes")}` : ""}`],
+      [b.serve ? "started" : "built", b.at],
+      ["updates", "off in dev builds", "warn"],
+    ].filter(Boolean).map(([k, v, c]) => `<dt>${k}</dt><dd${c ? ` class="${c}"` : ""}>${v}</dd>`).join("");
+    return `<div class="backdrop" data-close>
+      <div class="about" role="dialog" aria-modal="true" aria-labelledby="about-name">
+        <button type="button" class="icon-btn about-close" aria-label="Close" data-close>${icon("x")}</button>
+        <header class="about-hero">
+          <div class="about-sun" aria-hidden="true"><span class="rays"></span><span class="sand"></span><img src="../../public/app-icon.png" alt=""></div>
+          <h2 class="about-name" id="about-name">quokka</h2>
+          <p class="about-tag">Smiles back at your crash logs.</p>
+          <div class="about-verline"><span class="build-tag">dev</span><button type="button" class="about-ver" title="Copy version">${shown}${icon("copy")}</button></div>
+        </header>
+        <div class="about-body">
+          <div class="about-res about-upd" aria-label="Build">
+            <div class="about-res-line lv-debug"><b class="lv">D</b><span class="tag">build:</span><span class="msg">describe</span><span class="status dev">dev build</span></div>
+            <dl>${dl}</dl>
+          </div>
+          <nav class="about-links" aria-label="Links">
+            <button type="button" class="btn btn--quiet">${icon("github")}GitHub</button>
+            <button type="button" class="btn btn--quiet">${icon("circle-dot")}Report an issue</button>
+          </nav>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function render() {
+    const build = $("pv-build").value;
+    const b = B[build];
+    const chip = CHIP;
+    // like React rendering null: a chip that does not apply is not in the DOM, so .strip-chips:empty collapses.
+    // A dev build never checks for updates, so the two chips never show together.
+    if (!b) chip.remove(); else if (!chip.isConnected) CHIPS.prepend(chip);
+    if (build !== "update") UPD.remove(); else if (!UPD.isConnected) CHIPS.append(UPD);
+    if (b) {
+      const where = [b.describe, b.branch && `on branch ${b.branch}`].filter(Boolean).join(" ");
+      chip.title = `Dev build${where ? `, ${where}` : ""}. Click for details`;
+      chip.innerHTML = `${icon("bug")}dev${b.sha ? `<span class="sha">${b.sha}${b.dirty ? "+" : ""}</span>` : ""}`;
+      chip.setAttribute("aria-expanded", String(aboutOpen));
+      if (look) chip.dataset.pv = look; else delete chip.dataset.pv;
+    }
+    $("pv-modal").innerHTML = b && aboutOpen ? about(b) : "";
+    $("pv-hint").textContent = build === "update"
+      ? "The update chip sits left of the sidebar toggle; the toggle and the gear stay put whether a chip shows or not."
+      : !b
+      ? "Release builds with nothing to update show no chip. The sidebar toggle and the gear keep the same place as with one."
+      : aboutOpen
+        ? "About, opened from the chip. Close it to go back."
+        : b.sha
+          ? "The chip names the commit this build runs from; + means uncommitted changes. Hover for the full version, click for About."
+          : "Git was not found when the build started, so the chip says dev and nothing more.";
+  }
+
+  $("pv-build").addEventListener("change", () => { aboutOpen = false; render(); });
+  CHIP.addEventListener("click", () => { aboutOpen = true; render(); });
+  $("pv-app").addEventListener("click", (e) => {
+    if (e.target.closest(".about-close") || e.target.classList.contains("backdrop")) { aboutOpen = false; render(); }
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && aboutOpen) { aboutOpen = false; render(); } });
+  $("pv-look").addEventListener("click", (e) => {
+    const x = e.target.closest("button");
+    if (!x) return;
+    look = x.dataset.look;
+    for (const y of $("pv-look").querySelectorAll("button")) y.setAttribute("aria-pressed", String(y === x));
+    render();
+  });
+  $("pv-theme").addEventListener("click", (e) => {
+    const x = e.target.closest("button");
+    if (!x) return;
+    document.documentElement.dataset.theme = x.dataset.theme;
+    for (const y of $("pv-theme").querySelectorAll("button")) y.setAttribute("aria-pressed", String(y === x));
+  });
+  // deep link: dev-chip.html#dirty/about/dark picks the build, opens About, and the theme
+  const parts = location.hash.slice(1).split("/");
+  if (parts[0] && $("pv-build").querySelector(`option[value="${parts[0]}"]`)) $("pv-build").value = parts[0];
+  aboutOpen = parts.includes("about");
+  if (parts.includes("hover") || parts.includes("focus")) {
+    look = parts.includes("hover") ? "hover" : "focus";
+    for (const y of $("pv-look").querySelectorAll("button")) y.setAttribute("aria-pressed", String(y.dataset.look === look));
+  }
+  document.documentElement.dataset.theme = parts.includes("dark") ? "dark" : "light";
+  for (const y of $("pv-theme").querySelectorAll("button")) y.setAttribute("aria-pressed", String(y.dataset.theme === document.documentElement.dataset.theme));
+  render();
+})();
+</script>
+</body>
+</html>

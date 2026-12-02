@@ -17,6 +17,7 @@ import { PluginConsole } from "./components/PluginConsole";
 import { ConnectionsPane } from "./components/ConnectionsPane";
 import { WorkHead } from "./components/WorkHead";
 import { ServerCard } from "./components/ServerCard";
+import { DevChip } from "./components/DevChip";
 import { UpdateChip } from "./components/UpdateChip";
 import { useUpdates } from "./updates";
 import { pluginMeta } from "./lib/plugins";
@@ -80,7 +81,10 @@ function useTypeTokens() {
   }, [s.fontUi, s.fontTable, s.fontMono, s.fontSizeUi, s.fontSizeTable, s.fontSizeCode]);
 }
 
-/** Title strip: the sidebar toggle, the update chip (only while there is an update to act on) and Settings, right of the native traffic lights. Drag it to move the window. */
+/**
+ * Title strip, right of the native traffic lights: the chips (dev build, or an update to act on), then the sidebar
+ * toggle beside Settings. The toggle and Settings keep one place whether a chip shows or not. Drag it to move the window.
+ */
 function AppStrip() {
   const settingsOpen = useStore((s) => s.modal?.kind === "settings");
   const sidebarShown = useStore((s) => !s.settings.sidebarHidden);
@@ -88,6 +92,10 @@ function AppStrip() {
   return (
     <div className="app-strip" data-tauri-drag-region>
       <div className="strip-end">
+        <div className="strip-chips">
+          <DevChip />
+          <UpdateChip />
+        </div>
         <div className="strip-layout" role="group" aria-label="Layout">
           <button
             type="button"
@@ -100,7 +108,6 @@ function AppStrip() {
             <PanelLeft {...ico} />
           </button>
         </div>
-        <UpdateChip />
         <button type="button" className="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" aria-expanded={settingsOpen} onClick={() => st.openModal({ kind: "settings" })}>
           <Settings2 {...ico} />
         </button>

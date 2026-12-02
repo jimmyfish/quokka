@@ -1,5 +1,5 @@
 // Dev or release: `bun tauri dev` and `bun tauri build --debug` are dev builds, every other build is a release.
-// Dev builds say so in Settings > Updates and never check for updates,
+// Dev builds say so in the title strip (DevChip), About and Settings > Updates, and never check for updates,
 // so they are not mistaken for (or replaced by) the release downloaded from GitHub.
 
 export interface DevBuild {

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="frame.css">
 <link rel="stylesheet" href="about.css">
 <link rel="stylesheet" href="updates.css">
+<link rel="stylesheet" href="dev-chip.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,29 +66,31 @@
     <div class="app" data-sidebar="hidden">
       <div class="app-strip">
         <div class="strip-end">
+          <div class="strip-chips" id="chips">
+            <div class="upd-anchor" id="upd">
+              <button type="button" class="upd-chip" aria-haspopup="dialog" aria-expanded="true" id="upd-chip">
+                <svg aria-hidden="true" class="ico"><use href="#i-arrow-down"/></svg>Update 0.1.1
+              </button>
+              <div class="upd-pop" role="dialog" aria-label="Update available" id="upd-pop">
+                <div class="upd-head">
+                  <p class="upd-title">quokka 0.1.1 is out</p>
+                  <span class="upd-sub">You’re on 0.1.0. Released 2 Dec 2026.</span>
+                </div>
+                <ul class="upd-notes">
+                  <li>Check for Updates in the app menu</li>
+                  <li>Fix: the Network detail keeps its scroll position after a resize</li>
+                </ul>
+                <div class="upd-actions">
+                  <button type="button" class="btn btn--quiet">Later</button>
+                  <button type="button" class="btn btn--primary">Install update</button>
+                </div>
+              </div>
+            </div>
+          </div>
           <div class="strip-layout" role="group" aria-label="Layout">
             <button type="button" class="icon-btn" title="Sidebar  ⌘\" aria-label="Show sidebar" aria-pressed="false">
               <svg aria-hidden="true" class="ico"><use href="#i-panel-left"/></svg>
             </button>
-          </div>
-          <div class="upd-anchor" id="upd">
-            <button type="button" class="upd-chip" aria-haspopup="dialog" aria-expanded="true" id="upd-chip">
-              <svg aria-hidden="true" class="ico"><use href="#i-arrow-down"/></svg>Update 0.1.1
-            </button>
-            <div class="upd-pop" role="dialog" aria-label="Update available" id="upd-pop">
-              <div class="upd-head">
-                <p class="upd-title">quokka 0.1.1 is out</p>
-                <span class="upd-sub">You’re on 0.1.0. Released 2 Dec 2026.</span>
-              </div>
-              <ul class="upd-notes">
-                <li>Check for Updates in the app menu</li>
-                <li>Fix: the Network detail keeps its scroll position after a resize</li>
-              </ul>
-              <div class="upd-actions">
-                <button type="button" class="btn btn--quiet">Later</button>
-                <button type="button" class="btn btn--primary">Install update</button>
-              </div>
-            </div>
           </div>
           <button type="button" class="icon-btn strip-settings" title="Settings  ⌘," aria-label="Settings" id="gear">
             <svg aria-hidden="true" class="ico"><use href="#i-settings"/></svg>
@@ -227,6 +230,7 @@
     const chip = $("upd-chip");
     const hasChip = !!s.chip && state !== "dev";
     $("upd").hidden = !hasChip;
+    $("chips").hidden = !hasChip; // React renders nothing there, so .strip-chips:empty collapses; [hidden] stands in for it here
     if (hasChip) {
       chip.innerHTML = s.chip;
       chip.className = `upd-chip ${s.chipCls ?? ""}`.trim();
